@@ -1,0 +1,54 @@
+.electoral-page-section .page-heading button {
+    display: none;
+}
+
+.formData-section {
+    border-radius: 10px;
+    background: var(--white-color);
+    margin: 0 16px;
+}
+
+.formData-section .ant-col {
+    border-bottom: 1px solid #DBDADE;;
+}
+
+.formData-section label {
+    color: #1C2D37;
+    opacity: 0.65;
+}
+
+.formData-section .ant-table-thead>tr>th:first-child {
+    border-start-start-radius: 8px;
+    padding-left: 10%;
+}
+.formData-section .ant-select{
+    text-transform: capitalize;
+}
+.formData-section .ant-table-thead>tr>th {
+    text-transform: uppercase;
+}
+.formData-Table  .ant-table-tbody>tr>td{
+    padding: 0;
+}
+.formData-Table .ant-row{
+    /* border-bottom: 1px solid rgba(0, 0, 0, 0.15); */
+    border-top: 1px solid #f0f0f0;
+    border-bottom: transparent;
+    border-radius: 0px;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 16px;
+    color: var(--color-black);
+    height: 75px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    background: var(--white-color);
+    text-transform: capitalize;
+}
+.formData-Table .parameters{
+    padding-left: 16.5%;
+}
+.formData-Table .ant-row:nth-child(even) {
+    background: #F2F2F2;
+} 

@@ -1,0 +1,212 @@
+
+.cadre-section .cadre-stats-row {
+    display: flex;
+    /* flex-direction: row; */
+    flex-flow: unset;
+}
+
+/* CADRE TABLE  */
+.cadre-table-wrapper {
+    background: var(--white-color);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    margin: 0 16px;
+}
+.cadre-table-wrapper tr{
+    text-transform: capitalize;
+}
+/* .cadre-table-inner .ant-table-thead th:nth-child(1){
+    width:80px
+}
+.cadre-table-inner .ant-table-thead th:nth-child(2){
+    width:150px
+}
+.cadre-table-inner .ant-table-thead th:last-child{
+    width:150px
+} */
+
+/* TASK ASSIGN MODAL*/
+
+.cadre-modal-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.cadre-modal-header h3 {
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 29px;
+    letter-spacing: -0.01em;
+    color: var(--text-h3);
+    padding: 16px;
+}
+
+.cadre-modal-body {
+    padding: 24px 0 40px 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.cadre-modal-body h4 {
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 18px;
+    color: var(--color-black);
+}
+
+.cadre-modal-row label {
+    display: block;
+    padding-top: 30px;
+    padding-bottom: 8px;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 16px;
+    color: rgba(0, 0, 0, 0.65);
+}
+
+.cadre-modal-row input {
+    height: 48px;
+    background: var(--white-color);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+.cadre-modal-row textarea {
+    height: 104px;
+    background: var(--white-color);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    width: 98%;
+}
+
+.cadre-modal-row .ant-picker {
+    height: 48px;
+    width: 95%;
+}
+
+.cadre-modal-row .ant-picker svg {
+    color: var(--color-black);
+    width: 18px;
+    height: 20px;
+}
+
+.cadre-modal-body .ant-input-group-addon {
+    background: var(--white-color) !important;
+}
+
+.cadre-modal-radio label {
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 19px;
+    color: #1C2D37;
+}
+
+.cadre-modal-radio .ant-radio-group, .ant-radio-group {
+    display: flex;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 19px;
+    color: var(--color-black);
+    opacity: 1 !important;
+
+}
+
+.cadre-modal-radio .ant-radio-wrapper {
+    margin-top: 10px;
+}
+
+.cadre-modal-body .ant-radio-wrapper .ant-radio-inner {
+    height: 20px;
+    width: 20px;
+    border: 1px solid var(--color-black);
+}
+
+.cadre-modal-body .ant-radio-wrapper .ant-radio-checked .ant-radio-inner {
+    height: 20px;
+    width: 20px;
+    border: 1px solid var(--color-black);
+    background: var(--white-color);
+}
+
+.cadre-modal-body .ant-radio-wrapper .ant-radio-checked .ant-radio-inner::after {
+    border: 1px solid var(--color-black);
+    background: var(--color-black);
+    width: 28px;
+    height: 28px;
+    margin-block-start: -14px;
+    margin-inline-start: -14px;
+}
+
+.cadre-modal-body .ant-radio-wrapper span.ant-radio+* {
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 19px;
+    color: var(--color-black);
+    opacity: 1 !important;
+    margin-right: 10px;
+}
+
+.modal-footer-button {
+    height: 40px;
+    background: var(--polstrat-primary);
+    border-radius: 8px;
+    /* margin: 16px; */
+}
+
+.modal-footer-button {
+    padding: 10px 13px;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 16px;
+    color: var(--white-color);
+}
+.ant-modal .ant-modal-footer {
+    /* padding-bottom: 0!important;
+    margin-top: 0!important; */
+}
+/* CADRE EDIT MODAL */
+.cadre-edit-row input {
+    border: none;
+    padding: 16px 0;
+}
+
+.cadre-edit-row label {
+    display: block;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 16px;
+    color: rgba(0, 0, 0, 0.65);
+    margin-top: 24px;
+}
+.cadre-edit-row textarea {
+    border: none;
+    padding: 16px 0;
+    resize: none;
+}
+.cadre-edit-row textarea::-webkit-scrollbar {
+    display: none!important;
+  }
+.cadre-edit-row img{
+    margin-right: 16px;
+    border-radius: 8px;
+    /* margin: auto; */
+    display: block;
+}
+.cadre-edit-row .ant-radio-group{
+    display: inline-flex;
+}
+.cadre-edit-row .ant-radio-wrapper {
+    /* display: block;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 16px; */
+    /* color: rgba(0, 0, 0, 0.65); */
+    margin:24px 24px 0 0;
+    padding: 10px;
+    border: 1px solid var(--color-black);
+    border-radius: 8px;
+}

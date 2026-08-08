@@ -1,0 +1,31 @@
+<svg width="18" height="15" viewBox="0 0 18 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="18" height="15" fill="#C2DFE9"/>
+<g id="User Info - tasks" clip-path="url(#clip0_0_1)">
+<rect width="1440" height="1024" transform="translate(-324 -688)" fill="#F2F8FD"/>
+<g id="Rectangle 99">
+<rect x="-219" y="-229" width="1305" height="846" rx="10" fill="white"/>
+<rect x="-219.5" y="-229.5" width="1306" height="847" rx="10.5" stroke="black" stroke-opacity="0.15"/>
+</g>
+<rect id="Rectangle 301" x="-219" y="-229" width="1308" height="857" rx="10" fill="white"/>
+<g id="Total Sales &#38; Cost">
+<rect width="1308" height="834" transform="translate(-219 -89)" fill="white"/>
+<rect id="Rectangle 2" x="-219" y="-89" width="1308" height="834" rx="18.383" fill="white"/>
+<g id="Table">
+<g id="Table Row">
+<path d="M1077 43.1276H-219V45.4254H1077V43.1276Z" fill="#E9E7FD" mask="url(#path-5-inside-1_0_1)"/>
+</g>
+<g id="Table Row_2">
+<g id="Group 1000001877">
+<path id="Polygon 4" d="M9 0L17.6603 15H0.339746L9 0Z" fill="#E84C3B"/>
+</g>
+<path d="M1077 314.787H-219V317.085H1077V314.787Z" fill="#E9E7FD" mask="url(#path-7-inside-2_0_1)"/>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1">
+<rect width="1440" height="1024" fill="white" transform="translate(-324 -688)"/>
+</clipPath>
+</defs>
+</svg>

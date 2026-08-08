@@ -1,0 +1,136 @@
+
+
+.new-grievence-container .page-heading button {
+display: none;
+
+}
+
+.grievence-wrapper .gms-master-form{
+    background: #FFFFFF;
+border: 1px solid rgba(0, 0, 0, 0.15);
+border-radius: 8px;
+margin: 30px;
+}
+
+
+/****GMS MASTER FORM****/
+.gms-master-form .sub-head h3 {
+    margin-bottom: 33px;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+    padding-bottom: 20px;
+    padding-top: 20px;
+    padding-left: 20px;
+
+}
+
+.gms-master-form .gms-form-details {
+    padding: 20px;
+}
+
+.gms-master-form .gms-form-details h3 {
+    margin: 10px 0;
+}
+
+.gms-master-form .gms-form-details input {
+    height: 48px;
+    /* width: 336px; */
+    width:"80%";
+    border: 1px solid rgba(0, 0, 0, 0.25); 
+       border-radius: 8px;
+}
+
+.gms-master-form .ant-select-selection-placeholder{
+    margin-top: 10px!important;
+    padding-top: 10px;
+    
+}
+.gms-master-form .gms-form-details .master-form-row {
+    margin-bottom: 35px;
+    display: flex;
+}
+
+
+.gms-user-type {
+    display: block;
+}
+
+.gms-user-type .master-form-row button {
+    width: 96px;
+    height: 32px;
+    background: #CCDAE4;
+    border-radius: 25px;
+    margin-right: 15px;
+    margin-top: 20px;
+    gap: 8px;
+    padding: 0;
+}
+
+.gms-user-type .master-form-row button span {
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 17px;
+    color: #1C2D37;
+    margin-right: 5px;
+}
+
+.master-form-row .plus-btn .anticon svg {
+    color: #004877;
+    width: 15px;
+    height: 20px;
+    margin-right: 2px;
+    margin-bottom: 5px;
+}
+
+.master-form-row .gms-add-usertype {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 17px;
+    text-decoration-line: underline;
+    color: #004877;
+
+}
+
+.gms-master-form .gms-form-button {
+    border-top: 1px solid #CCDAE4;
+    border-radius: 0px 0px 8px 8px;
+    padding: 10px;
+    text-align: right;
+}
+
+.gms-master-form .gms-form-button button {
+    width: 159px;
+    height: 48px;
+    background: #004877;
+    color: #ffffff;
+    justify-content: last baseline;
+    border-radius: 10px;
+}
+
+
+.gms-form-details :where(.css-dev-only-do-not-override-k83k30).ant-select-single:not(.ant-select-customize-input) .ant-select-selector {
+    width: 336px ;
+    height: 48px !important;
+    padding: 8px;
+}
+
+.gms-master-form .gms-form-details label {
+    display: inline-block;
+    margin: 10px 0 5px 0;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 19px;
+    color: #000;
+    opacity: 0.90;
+}
+
+.input-bg-color{
+    background: #F4F8FB;
+}
+
+.fwb{
+    font-weight: 700 !important;
+    color:#000 !important;
+}
+
+

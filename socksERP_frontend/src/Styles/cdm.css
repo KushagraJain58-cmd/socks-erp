@@ -1,0 +1,653 @@
+.constituency-section .page-heading button {
+  display: none;
+}
+
+
+.view-constituency {
+  margin: 16px 24px 16px 20px;
+}
+
+.anticon {
+  vertical-align: 0;
+}
+
+.constituency-name p {
+  color: #3bbee8;
+  font-size: 25px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  display: flex;
+  align-items: center;
+}
+
+.constituency-name p span {
+  color: var(--constituency-name-span);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.constituency-name p svg {
+  color: #3bbee8;
+}
+
+.view-constituency .search-filter {
+  padding: 0 30px 0;
+}
+
+.view-constituency .search-filter .search-option input {
+  width: 240px;
+}
+
+.view-constituency .ant-select-selector {
+  width: 152px !important;
+  height: 40px !important;
+  background: #ffffff;
+  border: 1px solid #ccdae4 !important;
+  border-radius: 8px;
+}
+
+.view-constituency .ant-select-selection-item {
+  line-height: 18px !important;
+}
+
+.view-constituency .ant-select-selection-placeholder {
+  line-height: 38px !important;
+}
+
+.view-constituency button {
+  height: 40px;
+}
+
+.view-constituency .fileUpload .reset-button {
+  height: unset;
+  /* border-radius: 0; */
+  box-shadow: none;
+  background: transparent;
+  color: var(--dark-color);
+  padding: 0;
+}
+
+.view-constituency .constituency-count p {
+  color: var(--dark-color);
+  font-size: 14px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: normal;
+}
+
+.view-constituency .constituency-count p span {
+  font-weight: 700;
+}
+
+.constituency-info .firstname-field p span:first-child {
+  display: inline-block;
+  width: 22%;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  color: #8b909a;
+  /* margin-bottom: 10px; */
+}
+
+.constituency-info .firstname-field p span:nth-child(2) {
+  color: var(--tbody-text);
+}
+
+.constituency-info .add-user-modal-body {
+  border-radius: 10px;
+}
+
+/* VILLAGE DATA */
+.village-data-wrapper {
+  /* background: url('../assets/images/villageDataImg.png'); */
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.hideMapLeftTop{
+  background: transparent !important;
+}
+
+.village-data-tooltip {
+  z-index: 1;
+  border-radius: 6px;
+  background: rgba(243,
+      251,
+      254,
+      0.5);
+  /* The last value (0.8) sets the opacity */
+  width: fit-content;
+  margin: 8px 8px 0 auto;
+  padding: 10px;
+}
+
+.village-data-tooltip h3 {
+  color: rgba(0, 0, 0, 0.7);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.village-data-tooltip .village-type p {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.467px;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 4px;
+  box-shadow: 0px 2.42254px 4.23944px 0px rgba(59, 190, 232, 0.25);
+}
+
+.tooltip-options div:first-child {
+  border-radius: 5px;
+  border: 2px solid #3bbee8;
+  background: #fff;
+  box-shadow: 0px 2px 4px 0px rgba(59, 190, 232, 0.25);
+}
+
+.tooltip-content {
+  border-radius: 5px;
+  border: 0.5px solid rgba(0, 0, 0, 0.2);
+  align-items: center;
+  width: -webkit-fill-available;
+  height: 40px;
+  margin: 2px 0;
+}
+
+.village-data-tooltip .tooltip-content p {
+  color: #000;
+  font-size: 12px;
+  font-weight: 400;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 5px;
+}
+
+.tooltip-content svg {
+  color: #3bbee8;
+  font-size: 10px;
+  font-weight: 700;
+  /* margin-top: 4px; */
+}
+
+.tooltip-content div p {
+  color: #3bbee8 !important;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0;
+}
+
+.tooltip-content span {
+  color: rgba(0, 0, 0, 0.51);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  text-align: center;
+  display: inline-block;
+  padding: 0 5px;
+}
+
+.constituency-graph-modal {
+  border-radius: 10px;
+  background: var(--table-wrapper);
+  box-shadow: 1px 5px 10px 0px rgba(1, 29, 47, 0.25);
+  padding: 30px;
+}
+
+.constituency-graph-modal .constituenct-data-table .legend {
+  margin-left: 80px;
+}
+
+/* CONSTITUENCY DATA */
+.constituency-data {
+  border-radius: 10px;
+  background: var(--constituency-bg);
+  padding: 16px;
+  border: 1px solid var(--table-border);
+}
+
+.constituency-data h4 {
+  color: var(--primary-color);
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  letter-spacing: -0.18px;
+  padding: 14px 18px;
+}
+
+.constituenct-data-table {
+  border-radius: 20px;
+  /* background: var(--cnstituency-data-table); */
+  background: var(--cnstituency-data-table);
+  padding: 10px;
+  min-height: 390px;
+  border: 1.5px solid var(--table-border);
+}
+
+.constituenct-data-table .ant-select {
+  border: 1px solid var(--border) !important;
+}
+
+.constituenct-data-table h3 {
+  color: rgba(0, 0, 0, 0.7);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  text-align: center;
+  padding: 5px 0;
+}
+
+.constituenct-data-table h1 {
+  /* color: rgba(0, 0, 0, 0.7); */
+  color: var(--dark-color);
+  opacity: 0.9;
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  text-align: center;
+  padding: 5px 0;
+}
+
+.constituenct-data-table .ant-table-tbody>tr {
+  height: 40px;
+}
+
+.constituenct-data-table .ant-table-tbody tr:nth-child(even) {
+  background: none !important;
+}
+
+.constituency-data .ant-table-wrapper .ant-table,
+.constituency-data .ant-table-thead .ant-table-cell {
+  background: transparent !important;
+  border-radius: 8px;
+}
+
+.constituency-data .ant-table-wrapper .ant-table-tbody>tr {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.constituency-data .ant-table-wrapper .ant-table-tbody>tr:last-child td {
+  border-bottom: none !important;
+  font-weight: 600;
+}
+
+.constituenct-data-table .legend {
+  color: #000;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-left: 80px;
+}
+
+.constituenct-data-table .ant-select-selector {
+  /* width: 152px !important; */
+  height: 36px !important;
+  background: #ffffff;
+  border: none !important;
+  border-radius: 8px;
+}
+
+.map-container {
+  width: 100%;
+  height: 100%;
+  /* padding: 15px; */
+  border-radius: 25px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  /* background: rgba(59, 190, 232, 0.06); */
+}
+
+.full-screen-mode {
+  width: 100vh !important;
+  height: 100vh !important;
+  position: relative;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+}
+
+.exit-full{
+  z-index: 1500;
+}
+
+.loader {
+  width: 100%;
+  height: 100vh;
+}
+
+.no-data-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  height: 70%;
+  /* background: red; */
+}
+
+.no-data-icon h1 {
+  color: #004877;
+  font-size: 14.31px;
+}
+
+.ant-skeleton-paragraph li {
+  height: 30px !important;
+}
+
+.constituency-info .reports-modal-body {
+  padding: 24px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  background: var(--background-color);
+  border-radius: 0 0 8px 8px;
+}
+
+.gm-style-iw-chr {
+  position: absolute;
+  overflow: hidden;
+  right: -5px;
+  top: -12px;
+}
+
+.custom-chart-toolip {
+  display:inline-flex;
+  flex-direction: column;
+  align-items:self-start;
+  justify-content:center;
+  padding:16px 5px 0;
+  border-radius: 3px;
+}
+
+
+.constituency-tooltip button {
+  display: inline-flex;
+  height: 48px;
+  padding: 8px 16px;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background-color: var(--polstrat-primary);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  color: var(--white-color);
+}
+
+@media (max-width: 769px){
+  .village-year-responsive{
+    flex-direction: column;
+  }
+  .cdm-village-items-responsive :first-child {
+    /* height: 520px; */
+  }
+  .map-responsive{
+    height: 550px;
+  }
+  .cdm-assembly-data-responsive{
+    flex-direction: column;
+  }
+  .cdm-assembly-data-tables-responsive{
+    width: 100%;
+  }
+  .cdm-village-items-responsive{
+    width: 100%;
+  }
+}
+
+@media (max-width: 466px) {
+  .view-constituency > :nth-child(1) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .constituency-name{
+    width: 100%;
+  }
+}
+
+@media (max-width: 426px) {
+  .constituency-section{
+    margin-left: -1rem;
+  }
+}
+
+.header-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.controls-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-grow: 1;
+}
+
+/* Mobile-S breakpoint (320px and below) */
+@media (max-width: 500px) {
+  .header-container {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .controls-container {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+}
+
+/* Modern Select Dropdown Styles */
+.constituenct-data-table .modern-select .ant-select-selector,
+.modern-select .ant-select-selector {
+  background: rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px 0 rgba(31, 38, 135, 0.15) !important;
+  transition: all 0.3s ease !important;
+  height: 40px !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-selector:hover,
+.modern-select .ant-select-selector:hover {
+  border-color: rgba(59, 130, 246, 0.5) !important;
+  box-shadow: 0 6px 24px 0 rgba(31, 38, 135, 0.25) !important;
+}
+
+.constituenct-data-table .modern-select.ant-select-focused .ant-select-selector,
+.modern-select.ant-select-focused .ant-select-selector {
+  border-color: rgba(59, 130, 246, 0.7) !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2), 0 6px 24px 0 rgba(31, 38, 135, 0.25) !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-selection-placeholder,
+.modern-select .ant-select-selection-placeholder {
+  color: rgba(107, 114, 128, 0.8) !important;
+  font-weight: 500 !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-selection-item,
+.modern-select .ant-select-selection-item {
+  color: rgba(31, 41, 55, 0.9) !important;
+  font-weight: 500 !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-arrow,
+.modern-select .ant-select-arrow {
+  color: rgba(107, 114, 128, 0.7) !important;
+}
+
+/* Dropdown panel styling for modern select */
+.constituenct-data-table .modern-select .ant-select-dropdown,
+.modern-select .ant-select-dropdown {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2) !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-item-option,
+.modern-select .ant-select-item-option {
+  background: transparent !important;
+  color: rgba(31, 41, 55, 0.9) !important;
+  transition: all 0.2s ease !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-item-option:hover,
+.modern-select .ant-select-item-option:hover {
+  background: rgba(59, 130, 246, 0.1) !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-item-option-selected,
+.modern-select .ant-select-item-option-selected {
+  background: rgba(59, 130, 246, 0.15) !important;
+  color: rgba(59, 130, 246, 0.9) !important;
+  font-weight: 600 !important;
+}
+
+.constituenct-data-table .modern-select .ant-select-item-option-active,
+.modern-select .ant-select-item-option-active {
+  background: rgba(59, 130, 246, 0.1) !important;
+}
+
+/* Modern Glass-morphism Table Styles */
+.modern-table-container {
+  background: rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 20px !important;
+  padding: 0.5rem !important;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15) !important;
+  transition: all 0.3s ease !important;
+  margin-bottom: 20px !important;
+  position: relative;
+}
+
+.modern-table-container:hover {
+  box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25) !important;
+  transform: translateY(-2px) !important;
+}
+
+.modern-table-title {
+  color: black !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  margin-bottom: 20px !important;
+  text-align: center !important;
+  /* background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important; */
+  /* -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important; */
+  background-clip: text !important;
+}
+
+.modern-table-wrapper {
+  border-radius: 16px !important;
+  /* overflow: hidden !important; */
+  background: transparent !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.modern-glass-table .ant-table {
+  background: transparent !important;
+}
+
+.modern-glass-table .ant-table-thead > tr > th {
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-bottom: 2px solid rgba(99, 102, 241, 0.2) !important;
+  color: rgba(31, 41, 55, 0.9) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  padding: 16px 12px !important;
+  text-align: center !important;
+  position: relative !important;
+}
+
+.modern-glass-table .ant-table-thead > tr > th::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.3), transparent) !important;
+}
+
+.modern-glass-table .ant-table-tbody > tr {
+  background: transparent !important;
+  transition: all 0.2s ease !important;
+}
+
+.modern-glass-table .ant-table-tbody > tr:hover {
+  background: rgba(99, 102, 241, 0.05) !important;
+  transform: scale(1.01) !important;
+  box-shadow: 0 4px 20px 0 rgba(31, 38, 135, 0.1) !important;
+}
+
+.modern-glass-table .ant-table-tbody > tr > td {
+  border-bottom: 1px solid rgba(99, 102, 241, 0.1) !important;
+  padding: 14px 12px !important;
+  color: rgba(31, 41, 55, 0.8) !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  text-align: center !important;
+}
+
+.modern-glass-table .ant-table-tbody > tr:nth-child(even) > td {
+  background: rgba(99, 101, 241, 0.055) !important;
+}
+
+.modern-glass-table .ant-table-tbody > tr:nth-child(odd) > td {
+  background: transparent !important;
+}
+
+.modern-glass-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: none !important;
+}
+
+/* Loading container styles */
+.loading-container {
+  margin: 20px !important;
+  padding: 20px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.loading-container .ant-skeleton-paragraph > li {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.1) 25%, rgba(99, 102, 241, 0.2) 37%, rgba(99, 102, 241, 0.1) 63%) !important;
+  border-radius: 8px !important;
+}
+
+/* Enhanced scrollbar for table */
+.modern-glass-table .ant-table-body::-webkit-scrollbar {
+  height: 8px !important;
+}
+
+.modern-glass-table .ant-table-body::-webkit-scrollbar-track {
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-radius: 4px !important;
+}
+
+.modern-glass-table .ant-table-body::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.3) !important;
+  border-radius: 4px !important;
+  transition: all 0.2s ease !important;
+}
+
+.modern-glass-table .ant-table-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.5) !important;
+}

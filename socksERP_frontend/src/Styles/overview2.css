@@ -1,0 +1,304 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Main container */
+.dashboard-container {
+  @apply min-h-screen pt-4 dashboard-bg-new;
+}
+
+/* Inner wrapper */
+.dashboard-inner {
+  @apply px-7 pb-4 overflow-hidden bg-transparent;
+  /* position: relative; */
+}
+
+/* Background animations */
+.dashboard-bg-animations {
+  @apply absolute inset-0 overflow-hidden pointer-events-none bg-transparent;
+}
+
+.bg-gradient-1 {
+  @apply absolute -top-1/2 -left-1/2 w-full h-full 
+         bg-gradient-to-br from-blue-400/10 to-transparent 
+         rounded-full blur-3xl animate-pulse;
+}
+
+.bg-gradient-2 {
+  @apply absolute -bottom-1/2 -right-1/2 w-full h-full 
+         bg-gradient-to-tl from-blue-400/10 to-transparent 
+         rounded-full blur-3xl animate-pulse;
+  animation-delay: 1s;
+}
+
+/* Header */
+.dashboard-header {
+  @apply mb-4 flex flex-wrap items-center justify-between gap-4 z-10;
+}
+
+/* User section */
+.dashboard-user .overview-username {
+  @apply text-3xl text-gray-800 mb-1;
+}
+
+.dashboard-user .username {
+  @apply font-semibold text-gray-900;
+}
+
+.dashboard-welcome {
+  @apply font-[600] text-sm text-[var(--polstrat-primary)];
+}
+
+/* Export dropdown */
+.export-selector {
+  @apply flex;
+}
+
+/***************** OVERVIEW LEFT *****************************/
+
+/* Section container */
+.card-wrapper {
+  @apply shadow-[0_4px_16px_0_rgba(31,38,135,0.15)] 
+         transition-all duration-300 
+         rounded-3xl border border-white/30 
+         backdrop-blur-lg
+         bg-gradient-to-br from-blue-50 via-yellow-100/20 to-emerald-50 
+         p-2 overflow-hidden;
+}
+
+/* Small cards */
+.card {
+  @apply text-black overflow-hidden 
+         bg-gray-300/20 border border-gray-200 
+         rounded-2xl;
+}
+
+.card-heading {
+  font-size: 1rem;       /* text-md => 16px */
+  line-height: 1.5rem;   /* text-md default line-height = 24px */
+  font-weight: 700;      /* font-bold */
+  margin-bottom: 0.25rem; /* mb-1 => 4px */
+  color:var(--dark-color);
+}
+
+.card-box {
+  grid-column: span 1 / span 1;          
+  transition-property: all;             
+  transition-duration: 300ms;           
+  transform: translateZ(0);            
+  cursor: pointer;                       
+  color: rgb(0 0 0 / 1);               
+  overflow: hidden;                      
+  background-color: rgb(209 213 219 / 0.2); 
+  border-width: 1px;                     
+  border-color: rgb(229 231 235 / 1);    
+  border-radius: 1rem;                   
+}
+
+.card-box:hover {
+  transform: scale(1.02);                
+  box-shadow: 0 4px 16px 0 rgba(31, 38, 135, 0.15); 
+}
+
+/* --- padding variants --- */
+.card-box-sm {
+  padding: 0.25rem; 
+}
+
+@media (min-width: 640px) {
+  .card-box-sm {
+    padding: 0.25rem; 
+  }
+}
+
+@media (min-width: 768px) {
+  .card-box-sm {
+    padding: 0.5rem; 
+  }
+}
+
+.card-box-md {
+  padding: 0.5rem; 
+}
+
+@media (min-width: 640px) {
+  .card-box-md {
+    padding: 0.75rem; 
+  }
+}
+
+@media (min-width: 768px) {
+  .card-box-md {
+    padding: 0.75rem; 
+  }
+}
+
+.card-box-lg {
+  padding: 0.5rem; 
+}
+
+@media (min-width: 640px) {
+  .card-box-lg {
+    padding: 0.5rem; 
+  }
+}
+
+@media (min-width: 768px) {
+  .card-box-lg {
+    padding: 0.75rem; 
+  }
+}
+
+
+/* Hover effect */
+.card-hover {
+  @apply transition-all duration-300 transform 
+         hover:scale-[1.02] 
+         hover:shadow-[0_4px_16px_0_rgba(31,38,135,0.15)] 
+         cursor-pointer;
+}
+
+.flex-between{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+
+
+
+/***************** OVERVIEW LEFT END *************************/
+
+.glass-bg{
+    background-color: var(--glass-bg);
+}
+
+
+/* FullCalendar header styling */
+.fc-theme-standard .fc-scrollgrid {
+  border: none;
+}
+
+.fc-col-header {
+  border-bottom: 1px solid #777676;
+}
+
+
+.fc-theme-standard th,
+.fc-col-header-cell {
+  background-color: rgba(238, 238, 238, 0.664) !important;
+  border: none !important;
+  /* color: rgb(34, 34, 34); */
+}
+
+.fc-daygrid-day-number {
+  color: #374151;
+}
+
+/* For the horizontal & vertical grid lines */
+.fc-theme-standard .fc-scrollgrid,
+.fc-theme-standard .fc-scrollgrid-sync-table,
+.fc-theme-standard .fc-daygrid-day,
+.fc-theme-standard .fc-daygrid-day-frame {
+  border-color: #bebebe !important;
+}
+
+/* Apply rounded corners to the entire calendar */
+.fc .fc-view-harness {
+  border-radius: 1rem; /* Adjust for more/less rounding */
+  overflow: hidden; /* Ensures grid corners follow the rounding */
+}
+
+/* Optional: match header to corners */
+.fc .fc-scrollgrid {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.fc .fc-scrollgrid-section > * {
+    border-width: 0px;
+}
+.fc .fc-col-header-cell-cushion {
+    display: inline-block;
+    padding: 2px 4px;
+    font-size: 14px;
+}
+/* Ensure body and html can accommodate fixed background */
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+.dashboard-bg-new{
+  color: #fff;
+  height: 100vh;
+  box-sizing: border-box;
+  /* position: relative; */
+}
+
+/* Modern Select Dropdown Styles */
+.modern-select .ant-select-selector {
+  background: rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px 0 rgba(31, 38, 135, 0.15) !important;
+  transition: all 0.3s ease !important;
+  height: 45px !important;
+}
+
+.modern-select .ant-select-selector:hover {
+  border-color: rgba(59, 130, 246, 0.5) !important;
+  box-shadow: 0 6px 24px 0 rgba(31, 38, 135, 0.25) !important;
+}
+
+.modern-select.ant-select-focused .ant-select-selector {
+  border-color: rgba(59, 130, 246, 0.7) !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2), 0 6px 24px 0 rgba(31, 38, 135, 0.25) !important;
+}
+
+.modern-select .ant-select-selection-placeholder {
+  color: rgba(107, 114, 128, 0.8) !important;
+  font-weight: 500 !important;
+}
+
+.modern-select .ant-select-selection-item {
+  color: rgba(31, 41, 55, 0.9) !important;
+  font-weight: 500 !important;
+}
+
+.modern-select .ant-select-arrow {
+  color: rgba(107, 114, 128, 0.7) !important;
+}
+
+/* Dropdown panel styling */
+.ant-select-dropdown {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2) !important;
+}
+
+.ant-select-item-option {
+  background: transparent !important;
+  color: rgba(31, 41, 55, 0.9) !important;
+  transition: all 0.2s ease !important;
+}
+
+.ant-select-item-option:hover {
+  background: rgba(59, 130, 246, 0.1) !important;
+}
+
+.ant-select-item-option-selected {
+  background: rgba(59, 130, 246, 0.15) !important;
+  color: rgba(59, 130, 246, 0.9) !important;
+  font-weight: 600 !important;
+}
+
+.ant-select-item-option-active {
+  background: rgba(59, 130, 246, 0.1) !important;
+}

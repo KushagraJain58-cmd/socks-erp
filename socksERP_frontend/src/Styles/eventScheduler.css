@@ -1,0 +1,155 @@
+.buttonHeading{
+    width: auto;
+    height: 30px;
+    background: var(--polstrat-primary);
+    border-radius: 8px;
+    align-items: center;
+    color: var(--white-color) !important;
+    font-weight: 600;
+    font-size: 0.8rem;
+    line-height: 16px;
+    display: flex;
+    transition:all .3s ease;
+    border:1px solid transparent;
+    transform:scale(1);
+    position:relative;
+}
+
+.buttonHeading:hover{
+    transform:scale(1.05); 
+    background:#003558;
+    color:#fff;
+    border:1px solid #003558;
+}
+
+.backgroundBlue{
+    background-color: var(--polstrat-primary);
+}
+
+.dashboard-bg{
+    background-color: var(--background-color);
+}
+
+/* Apply the same background styling as overview2 */
+.dashboard-bg-new{
+  color: #fff;
+  height: 100vh;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* Global fixed background for the entire website */
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+/* body {
+  position: relative;
+  overflow-x: hidden;
+} */
+
+.heading-white{
+    color:var(--dark-color);
+}
+.subheading{
+    color: var(--stat-text);
+}
+.fc-daygrid-day-number {
+  
+  color: var(--dark-color);
+}
+.fc-timegrid-slot-label {
+  /* If .heading-white does color: var(--dark-color), do the same */
+  color: var(--dark-color);
+}
+
+.fc-theme-standard td,
+.fc-theme-standard th {
+  border-color: #7a7a7a !important; 
+}
+
+
+.bg-light-dark{
+    background: var(--table-wrapper);
+}
+.create-event-textarea{
+    background: var(--create-event-textarea);
+}
+
+.modal-tab-bg{
+    background: var(--modal-tab-bg);
+}
+.modal-tab{
+    background: var(--modal-tab);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  /* This works for color, but most browsers won't respect it directly */
+  color: var(--dark-color); /* limited browser support */
+}
+
+/* background-color: var(--background-color);
+color: var(--stat-text); */
+.polstrat-primary{
+  background: var(--polstrat-primary);
+;
+}
+
+/* FullCalendar header styling for event scheduler */
+.fc-theme-standard .fc-scrollgrid {
+  border: none;
+}
+
+/* .fc-col-header {
+  border-bottom: 1px solid #777676;
+} */
+
+.fc-theme-standard th{
+  background-color: rgba(238, 238, 238, 0.664) !important;
+  border: none !important;
+  color: rgb(34, 34, 34);
+}
+
+.fc-daygrid-day-number {
+  color: #374151;
+}
+
+/* For the horizontal & vertical grid lines */
+.fc-theme-standard .fc-scrollgrid,
+.fc-theme-standard .fc-scrollgrid-sync-table,
+.fc-theme-standard .fc-daygrid-day,
+.fc-theme-standard .fc-daygrid-day-frame {
+  border-color: #bebebe !important;
+}
+
+/* Apply rounded corners to the entire calendar */
+.fc .fc-view-harness {
+  border-radius: 1rem; /* Adjust for more/less rounding */
+  overflow: hidden; /* Ensures grid corners follow the rounding */
+}
+
+/* Optional: match header to corners */
+.fc .fc-scrollgrid {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.fc .fc-scrollgrid-section > * {
+    border-width: 0px;
+}
+
+.overview-username{
+  color: var(--hello-text);
+  font-family: "Inter-Regular";
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  padding: 10px 0px 0px 0px;
+  text-transform: capitalize;
+}
+
+.overview-username span{
+  color: var(--primary-color);
+}

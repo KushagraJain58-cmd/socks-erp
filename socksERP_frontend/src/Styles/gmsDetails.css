@@ -1,0 +1,99 @@
+.view-gms-details .modal-header p {
+    font-style: normal;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 29px;
+    letter-spacing: -0.01em;
+    color: #001D30;
+    padding: 16px;
+    border-bottom: 1px solid #CCDAE4;
+    border-radius: 8px 8px 0px 0px;
+    text-transform: capitalize;
+}
+
+.view-gms-details .ant-tabs .ant-tabs-tab.ant-tabs-tab-active {
+    background-color: #e5e7eb;
+}
+
+.view-gms-details .ant-tabs .ant-tabs-tab+.ant-tabs-tab {
+    margin: 0;
+}
+
+.view-gms-details .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 19px;
+    color: #001D30;
+}
+
+.view-gms-details .ant-tabs-tab:hover,
+.view-gms-details .ant-tabs .ant-tabs-tab-btn:hover {
+    color: #001D30;
+}
+
+.view-gms-details .ant-tabs .ant-tabs-tab-btn {
+    transition: none;
+}
+
+.view-gms-details .ant-tabs .ant-tabs-tab {
+    padding: 18px 30px;
+}
+
+.view-gms-details .ant-tabs .ant-tabs-ink-bar {
+    background: #001D30;
+}
+
+.gms-view-tabs .gms-modal .modal-body {
+    padding: 0 20px !important;
+}
+
+.gms-modal .gms-details-btn {
+    display: flex;
+    justify-content: flex-end; 
+}
+
+.gms-details-btn .ant-btn {
+    height: 48px;
+    background: #222222;
+    border-radius: 10px;
+    font-style: normal;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 16px;
+    color: var(--white-color);
+    padding: 8px 24px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.gms-details-btn .ant-btn:hover {
+    color: var(--white-color);
+}
+
+.gms-modal .ant-picker {
+    width: -webkit-fill-available;
+    height: 48px;
+}
+
+.gms-details-img img {
+    width: 120px;
+    height: 120px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-right: 16px;
+}
+
+.view-gms-details .modal-header span {
+    border-color: transparent;
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 19px;
+    color: #E67E22;
+    padding:3px 10px;
+    background: rgba(230, 126, 34, 0.12);
+    border-radius: 21px;
+    margin-right: 14px;
+}
