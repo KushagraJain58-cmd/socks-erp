@@ -4,6 +4,7 @@ import { Navigate } from "react-router-dom";
 import { useQuery } from "react-query";
 import { AppContext } from "../context/AppContextProvider";
 import useAxiosInstance from "../lib/useAxiosInstance";
+import { getStageUnit } from "../utils/units";
 
 function getCurrentUser(rawUser) {
   return rawUser?.clientUser || rawUser || null;
@@ -37,7 +38,7 @@ function SavedRecordsPage() {
 
   const flattened = useMemo(() => {
     const batches = recordsQuery.data?.data?.data || [];
-
+    console.log("batches",batches)
     return batches.flatMap((batch) =>
       (batch.entries || []).map((entry, index) => ({
         id: `${batch._id}-${index}`,
@@ -49,6 +50,9 @@ function SavedRecordsPage() {
         itemName: entry.item?.name || "--",
         qualityName: entry.quality?.name || "--",
         quantity: entry.quantity,
+        unit: entry.unit || getStageUnit(entry.toStage),
+        extraPieces: entry.extraPieces || 0,
+        wastagePieces: entry.wastagePieces || 0,
         fromStage: entry.fromStage || "--",
         toStage: entry.toStage,
         remarks: entry.remarks || "--",
@@ -271,6 +275,8 @@ function SavedRecordsPage() {
                 <th className="px-4 py-3 font-semibold">From</th>
                 <th className="px-4 py-3 font-semibold">To</th>
                 <th className="px-4 py-3 font-semibold">Qty</th>
+                <th className="px-4 py-3 font-semibold">Extra Pcs</th>
+                <th className="px-4 py-3 font-semibold">Wastage Pcs</th>
                 <th className="px-4 py-3 font-semibold">Order No.</th>
                 <th className="px-4 py-3 font-semibold">Remarks</th>
                 <th className="px-4 py-3 font-semibold">Saved At</th>
@@ -287,7 +293,11 @@ function SavedRecordsPage() {
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.qualityName}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.fromStage}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.toStage}</td>
-                  <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.quantity}</td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                    {row.quantity} {row.unit}
+                  </td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.extraPieces || "--"}</td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.wastagePieces || "--"}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.orderNumber}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.remarks}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{formatDateTime(row.createdAt)}</td>
@@ -295,7 +305,7 @@ function SavedRecordsPage() {
               ))}
               {!filtered.length ? (
                 <tr>
-                  <td colSpan="12" className="px-4 py-10 text-center text-[color:var(--text-soft)]">
+                  <td colSpan="14" className="px-4 py-10 text-center text-[color:var(--text-soft)]">
                     No saved records found for the selected filters.
                   </td>
                 </tr>

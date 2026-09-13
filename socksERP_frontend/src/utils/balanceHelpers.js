@@ -15,8 +15,10 @@ export function getQualityColumns(balances) {
 // Group balance rows into brand/category sections, each holding item rows with
 // per-quality quantities and a running total. Used by the balance matrix views.
 // Pass { byStage: true } to additionally split groups per stage (the stage is
-// then exposed on each group as `group.stage`).
-export function groupBalances(balances, { byStage = false } = {}) {
+// then exposed on each group as `group.stage`). `valueKey` picks which numeric
+// field of a balance row is summed — "quantity" (default), "extraPieces" or
+// "wastagePieces".
+export function groupBalances(balances, { byStage = false, valueKey = "quantity" } = {}) {
   const groups = new Map();
 
   balances.forEach((entry) => {
@@ -44,7 +46,7 @@ export function groupBalances(balances, { byStage = false } = {}) {
 
     const itemRow = group.items.get(itemId);
     const qualityName = entry.quality?.name || "--";
-    const quantity = Number(entry.quantity || 0);
+    const quantity = Number(entry[valueKey] || 0);
 
     itemRow.quantities[qualityName] = (itemRow.quantities[qualityName] || 0) + quantity;
     itemRow.total += quantity;

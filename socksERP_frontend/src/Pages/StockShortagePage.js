@@ -36,22 +36,20 @@ function StockShortagePage() {
     refetchOnWindowFocus: false
   });
 
-  // Shortages are balance rows that dropped below zero at a given stage.
-  const shortages = useMemo(() => {
-    const all = balancesQuery.data?.data?.data || [];
-    return all.filter((entry) => Number(entry.quantity) < 0);
-  }, [balancesQuery.data]);
+  // Every balance row (not just individually-negative ones) — an item's
+  // shortage only becomes visible once its rows are grouped and summed.
+  const balances = useMemo(() => balancesQuery.data?.data?.data || [], [balancesQuery.data]);
 
-  const qualityColumns = useMemo(() => getQualityColumns(shortages), [shortages]);
-  const brandOptions = useMemo(() => getBrandOptions(shortages), [shortages]);
-  const categoryOptions = useMemo(() => getCategoryOptions(shortages, filters.brand), [shortages, filters.brand]);
+  const qualityColumns = useMemo(() => getQualityColumns(balances), [balances]);
+  const brandOptions = useMemo(() => getBrandOptions(balances), [balances]);
+  const categoryOptions = useMemo(() => getCategoryOptions(balances, filters.brand), [balances, filters.brand]);
   const stageOptions = useMemo(
-    () => Array.from(new Set(shortages.map((entry) => entry.stage).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
-    [shortages]
+    () => Array.from(new Set(balances.map((entry) => entry.stage).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [balances]
   );
 
-  const filteredShortages = useMemo(() => {
-    return shortages.filter((entry) => {
+  const filteredBalances = useMemo(() => {
+    return balances.filter((entry) => {
       const query = filters.search.trim().toLowerCase();
       const values = [entry.item?.name, entry.item?.brand?.name, entry.item?.category?.name, entry.quality?.name, entry.stage]
         .filter(Boolean)
@@ -62,11 +60,21 @@ function StockShortagePage() {
       const matchesCategory = !filters.category || entry.item?.category?.name === filters.category;
       return matchesSearch && matchesStage && matchesBrand && matchesCategory;
     });
-  }, [shortages, filters]);
+  }, [balances, filters]);
 
   // Same matrix layout as Finished Stock, but split per stage so the heading
-  // can show the stage along with brand / category.
-  const groupedShortages = useMemo(() => groupBalances(filteredShortages, { byStage: true }), [filteredShortages]);
+  // can show the stage along with brand / category. Group first (summing
+  // every balance row for an item/quality), then keep only the items whose
+  // grouped total actually went negative — an item can hold several rows
+  // (e.g. per machine) that individually look negative but net out to zero.
+  const groupedShortages = useMemo(() => {
+    return groupBalances(filteredBalances, { byStage: true })
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.total < 0)
+      }))
+      .filter((group) => group.items.length);
+  }, [filteredBalances]);
 
   const exportToExcel = () => {
     exportBalanceMatrix({

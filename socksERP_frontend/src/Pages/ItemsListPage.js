@@ -4,15 +4,16 @@ import { useMutation, useQuery, useQueryClient } from "react-query";
 import * as XLSX from "xlsx-js-style";
 import { AppContext } from "../context/AppContextProvider";
 import useAxiosInstance from "../lib/useAxiosInstance";
+import { PACKING_STAGE, PIECES_PER_BOX, PIECES_PER_DOZEN, getQuantityLabel, getStageUnit, getStageUnitLabel } from "../utils/units";
 
 const STAGE_TEMPLATE_COLUMNS = {
-  Machine: ["Item Name", "Color & Size", "Quantity", "Machine Code", "Remarks"],
-  Silia: ["Item Name", "Color & Size", "Quantity", "Remarks"],
-  "Unfinished / Loose": ["Item Name", "Color & Size", "Quantity", "Remarks"],
-  Press: ["Item Name", "Color & Size", "Quantity", "Source", "Remarks"],
-  "Finished Stock": ["Item Name", "Color & Size", "Quantity", "Remarks"],
-  Orders: ["Item Name", "Color & Size", "Quantity", "Distributor Name", "Retailer Name", "Dispatch Date", "Remarks"],
-  Dispatched: ["Order Number", "Quantity"]
+  Machine: ["Item Name", "Color & Size", "Quantity (Dozens)", "Machine Code", "Remarks"],
+  Silia: ["Item Name", "Color & Size", "Quantity (Dozens)", "Remarks"],
+  "Unfinished / Loose": ["Item Name", "Color & Size", "Quantity (Dozens)", "Remarks"],
+  Press: ["Item Name", "Color & Size", "Quantity (Dozens)", "Source", "Remarks"],
+  "Finished Stock": ["Item Name", "Color & Size", "Quantity (Boxes)", "Extra Pieces", "Remarks"],
+  Orders: ["Item Name", "Color & Size", "Quantity (Boxes)", "Distributor Name", "Retailer Name", "Dispatch Date", "Remarks"],
+  Dispatched: ["Order Number", "Quantity (Boxes)"]
 };
 
 const STAGE_TEMPLATE_SAMPLE = {
@@ -20,7 +21,7 @@ const STAGE_TEMPLATE_SAMPLE = {
   Silia: ["Axel", "KH", 50, ""],
   "Unfinished / Loose": ["Axel", "KH", 50, ""],
   Press: ["Axel", "KH", 50, "Machine", ""],
-  "Finished Stock": ["Axel", "KH", 50, ""],
+  "Finished Stock": ["Axel", "KH", 5.5, 0, ""],
   Orders: ["Axel", "KH", 20, "ABC Distributors", "XYZ Retail", "2026-08-01", ""],
   Dispatched: ["ORD-20260717-101530-123", 20]
 };
@@ -69,6 +70,7 @@ const initialForm = {
   item: "",
   quality: "",
   quantity: "",
+  extraPieces: "",
   remarks: "",
   distributorName: "",
   retailerName: "",
@@ -166,6 +168,11 @@ function ItemsListPage() {
     : null;
   const pressSourceOptions = pressSourceCandidates.filter((stage) => flowStages.includes(stage));
   const isDispatchStageLocked = form.stage === "Dispatched" && Boolean(form.orderId);
+  const isPackingStage = form.stage === PACKING_STAGE;
+  const stageUnit = getStageUnit(form.stage);
+  const packedPieces = isPackingStage
+    ? Number(form.quantity || 0) * PIECES_PER_BOX + Number(form.extraPieces || 0)
+    : 0;
 
   const saveListMutation = useMutation(
     (payload) => axiosInstance.post("/api/inventory/batches", payload),
@@ -196,6 +203,7 @@ function ItemsListPage() {
 
       if (field === "stage") {
         next.sourceStage = "";
+        next.extraPieces = "";
         next.orderId = "";
         next.distributorName = "";
         next.retailerName = "";
@@ -241,7 +249,17 @@ function ItemsListPage() {
   const validateCurrentForm = () => {
     // if (!form.stage) return "Stage is required";
     if (!form.item || !form.quality) return "Item and quality are required";
-    if (!form.quantity || Number(form.quantity) <= 0) return "Quantity must be greater than zero";
+    if (isPackingStage) {
+      const boxes = Number(form.quantity || 0);
+      const extras = Number(form.extraPieces || 0);
+      if (Number.isNaN(boxes) || boxes < 0) return "Quantity (boxes) cannot be negative";
+      if (Number.isNaN(extras) || extras < 0 || !Number.isInteger(extras)) {
+        return "Extra pieces must be a whole number of pieces";
+      }
+      if (boxes <= 0 && extras <= 0) return "Enter a quantity in boxes or extra pieces";
+    } else if (!form.quantity || Number(form.quantity) <= 0) {
+      return "Quantity must be greater than zero";
+    }
     if (form.stage === "Press" && !form.sourceStage) return "Source stage is required for Press";
     if (remarksVisible && !form.remarks.trim()) return "Remarks are required for this school item";
     if (form.stage === "Orders") {
@@ -284,7 +302,9 @@ function ItemsListPage() {
       itemName: item?.name || "--",
       quality: form.quality,
       qualityName: quality?.name || "--",
-      quantity: Number(form.quantity),
+      quantity: Number(form.quantity || 0),
+      unit: stageUnit,
+      extraPieces: isPackingStage ? Number(form.extraPieces || 0) : 0,
       remarks: form.remarks.trim(),
       orderDetails:
         form.stage === "Orders"
@@ -320,6 +340,7 @@ function ItemsListPage() {
       item: row.item,
       quality: row.quality,
       quantity: String(row.quantity),
+      extraPieces: row.extraPieces ? String(row.extraPieces) : "",
       remarks: row.remarks || "",
       distributorName: row.orderDetails?.distributorName || "",
       retailerName: row.orderDetails?.retailerName || "",
@@ -344,6 +365,7 @@ function ItemsListPage() {
         item: entry.item,
         quality: entry.quality,
         quantity: entry.quantity,
+        extraPieces: entry.extraPieces || 0,
         remarks: entry.remarks,
         orderDetails: entry.orderDetails,
         orderId: entry.orderId,
@@ -387,6 +409,8 @@ function ItemsListPage() {
           quality: order.quality?._id || "",
           qualityName: order.quality?.name || "--",
           quantity,
+          unit: getStageUnit(stage),
+          extraPieces: 0,
           remarks: "",
           orderDetails: null,
           orderId: order._id,
@@ -397,7 +421,8 @@ function ItemsListPage() {
 
     const itemName = String(getField(row, "Item Name", "Item") || "").trim();
     const qualityName = String(getField(row, "Color & Size") || "").trim();
-    const quantity = Number(getField(row, "Quantity", "Qty"));
+    const quantity = Number(getField(row, "Quantity (Boxes)", "Quantity (Dozens)", "Quantity", "Qty") || 0);
+    const extraPieces = Number(getField(row, "Extra Pieces", "Extras", "Extra Pcs") || 0);
     const remarks = String(getField(row, "Remarks", "Note") || "").trim();
 
     if (!itemName) return { error: "Item Name is required" };
@@ -411,7 +436,17 @@ function ItemsListPage() {
     );
     if (!quality) return { error: `Color & Size "${qualityName}" is not valid for item "${itemName}"` };
 
-    if (!quantity || quantity <= 0) return { error: "Quantity must be greater than zero" };
+    if (stage === PACKING_STAGE) {
+      if (Number.isNaN(quantity) || quantity < 0) return { error: "Quantity (boxes) cannot be negative" };
+      if (Number.isNaN(extraPieces) || extraPieces < 0 || !Number.isInteger(extraPieces)) {
+        return { error: "Extra Pieces must be a whole number of pieces" };
+      }
+      if (quantity <= 0 && extraPieces <= 0) {
+        return { error: "Enter a quantity in boxes or extra pieces" };
+      }
+    } else if (!quantity || quantity <= 0) {
+      return { error: "Quantity must be greater than zero" };
+    }
 
     let machine = null;
     if (stage === "Machine") {
@@ -465,6 +500,8 @@ function ItemsListPage() {
         quality: quality._id,
         qualityName: quality.name,
         quantity,
+        unit: getStageUnit(stage),
+        extraPieces: stage === PACKING_STAGE ? extraPieces : 0,
         remarks,
         orderDetails,
         orderId: null,
@@ -671,13 +708,40 @@ function ItemsListPage() {
 
           <input
             type="number"
-            min="1"
+            min={isPackingStage ? "0" : "1"}
+            step={isPackingStage ? "0.1" : "1"}
             max={form.stage === "Dispatched" && selectedOrderRemaining !== null ? selectedOrderRemaining : undefined}
             className="app-input"
-            placeholder="Quantity"
+            placeholder={getQuantityLabel(form.stage)}
             value={form.quantity}
             onChange={(event) => handleFormChange("quantity", event.target.value)}
           />
+
+          {isPackingStage ? (
+            <input
+              type="number"
+              min="0"
+              step="1"
+              className="app-input"
+              placeholder="Extra Pieces"
+              value={form.extraPieces}
+              onChange={(event) => handleFormChange("extraPieces", event.target.value)}
+            />
+          ) : null}
+
+          {isPackingStage ? (
+            <div className="lg:col-span-4 flex items-start gap-3 rounded-[22px] border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[color:var(--text-soft)]">
+              <Info className="mt-0.5 h-5 w-5 flex-shrink-0" />
+              <p>
+                Finished Stock is recorded in <span className="font-semibold text-[color:var(--text-strong)]">boxes</span> of{" "}
+                {PIECES_PER_BOX} pieces, plus loose <span className="font-semibold text-[color:var(--text-strong)]">extra pieces</span>.
+                This entry accounts for{" "}
+                <span className="font-semibold text-[color:var(--text-strong)]">{packedPieces} piece{packedPieces === 1 ? "" : "s"}</span>.
+                The full Press balance for this item and colour ({PIECES_PER_DOZEN} pieces per dozen) is cleared — anything
+                that could not be packed is recorded as wastage pieces.
+              </p>
+            </div>
+          ) : null}
 
           {form.stage === "Orders" ? (
             <>
@@ -825,6 +889,7 @@ function ItemsListPage() {
                 <th className="px-4 py-3 font-semibold">Color & Size</th>
                 <th className="px-4 py-3 font-semibold">Machine</th>
                 <th className="px-4 py-3 font-semibold">Quantity</th>
+                <th className="px-4 py-3 font-semibold">Extra Pcs</th>
                 <th className="px-4 py-3 font-semibold">Actions</th>
               </tr>
             </thead>
@@ -838,7 +903,12 @@ function ItemsListPage() {
                   <td className="px-4 py-3 text-[color:var(--text-strong)]">{entry.itemName}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{entry.qualityName}</td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">{entry.machineLabel || "--"}</td>
-                  <td className="px-4 py-3 text-[color:var(--text-soft)]">{entry.quantity}</td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                    {entry.quantity} {getStageUnitLabel(entry.stage).toLowerCase()}
+                  </td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                    {entry.stage === PACKING_STAGE ? entry.extraPieces || 0 : "--"}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
                       <button type="button" onClick={() => handleEditRow(index)} className="rounded-2xl border border-white/10 p-2 text-[color:var(--text-soft)] hover:bg-white/10">
@@ -857,7 +927,7 @@ function ItemsListPage() {
               ))}
               {!pendingEntries.length ? (
                 <tr>
-                  <td colSpan="9" className="px-4 py-10 text-center text-[color:var(--text-soft)]">
+                  <td colSpan="10" className="px-4 py-10 text-center text-[color:var(--text-soft)]">
                     No items added to the working list yet.
                   </td>
                 </tr>

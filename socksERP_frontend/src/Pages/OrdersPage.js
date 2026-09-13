@@ -231,9 +231,9 @@ function OrdersPage() {
                 {/* <th className="px-4 py-3 font-semibold">Category</th> */}
                 <th className="px-4 py-3 font-semibold">Item</th>
                 <th className="px-4 py-3 font-semibold">Color & Size</th>
-                <th className="px-4 py-3 font-semibold">Qty</th>
-                <th className="px-4 py-3 font-semibold">Dispatched</th>
-                <th className="px-4 py-3 font-semibold">Remaining</th>
+                <th className="px-4 py-3 font-semibold">Qty (Boxes)</th>
+                <th className="px-4 py-3 font-semibold">Dispatched (Boxes)</th>
+                <th className="px-4 py-3 font-semibold">Remaining (Boxes)</th>
                 <th className="px-4 py-3 font-semibold">Order Time</th>
                 <th className="px-4 py-3 font-semibold">Dispatch Date</th>
                 <th className="px-4 py-3 font-semibold">Due</th>

@@ -13,6 +13,42 @@ import {
   groupBalances
 } from "../utils/balanceHelpers";
 
+const TABS = [
+  {
+    key: "stock",
+    label: "Stock",
+    valueKey: "quantity",
+    unitLabel: "boxes",
+    title: "Finished Stock",
+    sheetName: "Finished Stock",
+    fileName: "finished-stock.xlsx",
+    description:
+      "On-hand quantity at the Finished Stock stage, per item and colour, grouped by brand and category. Quantity is in boxes (10 pieces per box)."
+  },
+  {
+    key: "extra",
+    label: "Extra Pieces",
+    valueKey: "extraPieces",
+    unitLabel: "pieces",
+    title: "Finished Stock — Extra Pieces",
+    sheetName: "Extra Pieces",
+    fileName: "finished-stock-extra-pieces.xlsx",
+    description:
+      "Loose pieces recorded alongside the boxes at packing time — pieces that did not make up a full box of 10."
+  },
+  {
+    key: "wastage",
+    label: "Wastage Pieces",
+    valueKey: "wastagePieces",
+    unitLabel: "pieces",
+    title: "Finished Stock — Wastage Pieces",
+    sheetName: "Wastage Pieces",
+    fileName: "finished-stock-wastage-pieces.xlsx",
+    description:
+      "Pieces that were left at Press when the item was packed and could not be boxed or recorded as extras."
+  }
+];
+
 function getCurrentUser(rawUser) {
   return rawUser?.clientUser || rawUser || null;
 }
@@ -23,6 +59,9 @@ function FinishedStockPage() {
   const user = getCurrentUser(rawUser);
   const canView = ["Admin", "Manager"].includes(user?.role);
 
+  const [activeTab, setActiveTab] = useState("stock");
+  const tab = TABS.find((entry) => entry.key === activeTab) || TABS[0];
+
   const [filters, setFilters] = useState({
     search: "",
     quality: "",
@@ -32,12 +71,16 @@ function FinishedStockPage() {
     endDate: ""
   });
 
-  const balancesQuery = useQuery(["finished-stock-data"], () => axiosInstance.get("/api/inventory/balances"), {
-    enabled: canView,
-    refetchOnWindowFocus: false
-  });
+  const balancesQuery = useQuery(
+    ["finished-stock-data"],
+    () => axiosInstance.get("/api/inventory/balances", { params: { stage: "Finished Stock" } }),
+    {
+      enabled: canView,
+      refetchOnWindowFocus: false
+    }
+  );
 
-  // Finished Stock report aggregates on-hand quantities across ALL stages.
+  // Only balances sitting at the Finished Stock stage — not the whole flow.
   const balances = useMemo(() => balancesQuery.data?.data?.data || [], [balancesQuery.data]);
 
   const qualityColumns = useMemo(() => getQualityColumns(balances), [balances]);
@@ -63,15 +106,24 @@ function FinishedStockPage() {
     });
   }, [balances, filters]);
 
-  const groupedBalances = useMemo(() => groupBalances(filteredBalances), [filteredBalances]);
+  // The extra/wastage tabs only make sense for rows that actually carry pieces.
+  const tabBalances = useMemo(() => {
+    if (tab.valueKey === "quantity") return filteredBalances;
+    return filteredBalances.filter((entry) => Number(entry[tab.valueKey] || 0) !== 0);
+  }, [filteredBalances, tab.valueKey]);
+
+  const groupedBalances = useMemo(
+    () => groupBalances(tabBalances, { valueKey: tab.valueKey }),
+    [tabBalances, tab.valueKey]
+  );
 
   const exportToExcel = () => {
     exportBalanceMatrix({
-      title: "Finished Stock (All Stages) — Brand / Category",
+      title: `${tab.title} — Brand / Category`,
       groups: groupedBalances,
       qualityColumns,
-      sheetName: "Finished Stock",
-      fileName: "finished-stock.xlsx",
+      sheetName: tab.sheetName,
+      fileName: tab.fileName,
       includeLastUpdated: false
     });
   };
@@ -97,12 +149,9 @@ function FinishedStockPage() {
                 Finished Stock
               </p>
               <h2 className="mt-2 text-3xl font-semibold text-[color:var(--text-strong)]">
-                On-hand inventory across all stages
+                {tab.label} <span className="text-[color:var(--text-soft)]">({tab.unitLabel})</span>
               </h2>
-              <p className="mt-2 max-w-3xl text-sm text-[color:var(--text-soft)]">
-                Total on-hand quantity per item and quality, aggregated across every stage from Machine to
-                Dispatch, grouped by brand and category.
-              </p>
+              <p className="mt-2 max-w-3xl text-sm text-[color:var(--text-soft)]">{tab.description}</p>
             </div>
           </div>
 
@@ -110,6 +159,23 @@ function FinishedStockPage() {
             <Download className="h-4 w-4" />
             Export Excel
           </button>
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          {TABS.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              onClick={() => setActiveTab(entry.key)}
+              className={`rounded-[22px] border px-5 py-2.5 text-sm font-semibold transition ${
+                entry.key === activeTab
+                  ? "border-[color:var(--accent)]/40 bg-[color:var(--accent)]/15 text-[color:var(--accent)]"
+                  : "border-white/10 bg-white/[0.04] text-[color:var(--text-soft)] hover:bg-white/10"
+              }`}
+            >
+              {entry.label}
+            </button>
+          ))}
         </div>
 
         <div className="mt-6 grid gap-4 xl:grid-cols-12">
@@ -222,13 +288,13 @@ function FinishedStockPage() {
       <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-4 shadow-lg sm:p-6">
         {balancesQuery.isLoading ? (
           <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
-            Loading finished stock...
+            Loading {tab.label.toLowerCase()}...
           </div>
         ) : null}
 
         {!balancesQuery.isLoading && !groupedBalances.length ? (
           <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
-            No finished stock records found for the selected filters.
+            No {tab.label.toLowerCase()} records found for the selected filters.
           </div>
         ) : null}
 
@@ -262,7 +328,7 @@ function FinishedStockPage() {
                           {quality}
                         </th>
                       ))}
-                      <th className="px-4 py-3 font-semibold">Total</th>
+                      <th className="px-4 py-3 font-semibold">Total ({tab.unitLabel})</th>
                       <th className="px-4 py-3 font-semibold">Last Updated</th>
                     </tr>
                   </thead>

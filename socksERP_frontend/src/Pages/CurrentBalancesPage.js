@@ -135,7 +135,6 @@ function CurrentBalancesPage() {
         itemRow.updatedAt = entry.updatedAt;
       }
     });
-
     return Array.from(groups.values())
       .map((group) => ({
         ...group,
@@ -185,7 +184,8 @@ function CurrentBalancesPage() {
             </h2>
             <p className="mt-2 max-w-3xl text-sm text-[color:var(--text-soft)]">
               Select a stage and review grouped balances by brand, category, item, and quality. Records
-              with zero quantity are automatically removed from the live balance table.
+              with zero quantity are automatically removed from the live balance table. Quantities are in
+              dozens (12 pieces) up to Press, and in boxes (10 pieces) from Finished Stock onwards.
             </p>
           </div>
 
