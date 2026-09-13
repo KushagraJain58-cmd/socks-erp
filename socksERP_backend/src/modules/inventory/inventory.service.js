@@ -23,6 +23,26 @@ const ROLE_TO_STAGE = {
 const PRESS_SOURCE_OPTIONS = ["Machine", "Silia", "Unfinished / Loose"];
 const SHORTAGE_PERIODS = ["daily", "weekly", "monthly"];
 
+/* --------------------------------------------------------------------------
+ * Units
+ * Stock is recorded in dozens (12 pieces) up to and including Press. When it is
+ * packed at Finished Stock it switches to boxes (10 pieces) and stays in boxes
+ * for every stage after that.
+ * ------------------------------------------------------------------------ */
+const PIECES_PER_DOZEN = 12;
+const PIECES_PER_BOX = 10;
+const BOX_UNIT_STAGES = ["Finished Stock", "Orders", "Dispatched"];
+const PACKING_STAGE = "Finished Stock";
+
+function getStageUnit(stage) {
+  return BOX_UNIT_STAGES.includes(stage) ? "boxes" : "dozens";
+}
+
+function toPieces(quantity, stage) {
+  const perUnit = getStageUnit(stage) === "boxes" ? PIECES_PER_BOX : PIECES_PER_DOZEN;
+  return Number(quantity || 0) * perUnit;
+}
+
 function resolveShortageRange(period, dateStr) {
   const now = new Date();
   const refDate = dateStr ? new Date(dateStr) : now;
@@ -69,15 +89,10 @@ function generateOrderNumber() {
   return `ORD-${datePart}-${timePart}-${randomPart}`;
 }
 
-async function adjustBalance({ item, quality, stage, machine, delta }) {
-  console.log("item",item)
-  console.log("quality",quality)
-  console.log("stage",stage)
-  console.log("machine",machine)
-  console.log("delta",delta)
+async function adjustBalance({ item, quality, stage, machine, delta, extraDelta = 0, wastageDelta = 0 }) {
   const balance = await InventoryBalance.findOneAndUpdate(
     { item, quality, stage, machine: machine || null },
-    { $inc: { quantity: delta } },
+    { $inc: { quantity: delta, extraPieces: extraDelta, wastagePieces: wastageDelta } },
     {
       new: true,
       upsert: true,
@@ -85,7 +100,9 @@ async function adjustBalance({ item, quality, stage, machine, delta }) {
     }
   );
 
-  if (balance && balance.quantity === 0) {
+  // Only drop the row once nothing at all is left on it — a row can still hold
+  // extra/wastage pieces after its boxed quantity reaches zero.
+  if (balance && balance.quantity === 0 && !balance.extraPieces && !balance.wastagePieces) {
     await InventoryBalance.deleteOne({ _id: balance._id });
     return null;
   }
@@ -173,7 +190,22 @@ class InventoryService {
   }
 
   static validateEntryForStage(entry, targetStage, category) {
-    if (!entry.quantity || Number(entry.quantity) <= 0) {
+    const quantity = Number(entry.quantity || 0);
+    const extraPieces = Number(entry.extraPieces || 0);
+
+    if (targetStage === PACKING_STAGE) {
+      // Boxes may be fractional (5.5 boxes = 55 pieces); extra pieces are whole
+      // pieces. Either one on its own is a valid record.
+      if (Number.isNaN(quantity) || quantity < 0) {
+        throw new BadRequest("Quantity (boxes) cannot be negative");
+      }
+      if (Number.isNaN(extraPieces) || extraPieces < 0 || !Number.isInteger(extraPieces)) {
+        throw new BadRequest("Extra pieces must be a whole number of pieces");
+      }
+      if (quantity <= 0 && extraPieces <= 0) {
+        throw new BadRequest("Enter a quantity in boxes or extra pieces");
+      }
+    } else if (!quantity || quantity <= 0) {
       throw new BadRequest("Quantity must be greater than zero");
     }
 
@@ -220,21 +252,70 @@ class InventoryService {
           flowStages,
           userRole: user.role
         });
-        await adjustBalance({
-          item: item._id,
-          quality: quality._id,
-          stage: targetStage,
-          machine: machine?._id || null,
-          delta: Number(rawEntry.quantity),
-        });
+        const quantity = Number(rawEntry.quantity || 0);
+        let extraPieces = 0;
+        let wastagePieces = 0;
 
-        if (sourceStage) {
+        if (targetStage === PACKING_STAGE) {
+          // Packing: pull everything the source stage holds for this item/quality,
+          // convert it to pieces, and account for it as boxes + extra pieces.
+          // Whatever could not be packed is wastage; the source row is cleared.
+          extraPieces = Number(rawEntry.extraPieces || 0);
+          const packedPieces = quantity * PIECES_PER_BOX + extraPieces;
+
+          const sourceBalance = sourceStage
+            ? await InventoryBalance.findOne({
+                item: item._id,
+                quality: quality._id,
+                stage: sourceStage,
+                machine: null
+              })
+            : null;
+
+          const availablePieces = sourceBalance ? toPieces(sourceBalance.quantity, sourceStage) : 0;
+          if (!sourceBalance || availablePieces <= 0) {
+            throw new BadRequest(
+              `No ${sourceStage} stock available for ${item.name} (${quality.name})`
+            );
+          }
+
+          if (packedPieces > availablePieces) {
+            throw new BadRequest(
+              `Recorded ${packedPieces} pieces but only ${availablePieces} pieces are available at ${sourceStage} for ${item.name} (${quality.name})`
+            );
+          }
+
+          wastagePieces = availablePieces - packedPieces;
+
           await adjustBalance({
             item: item._id,
             quality: quality._id,
-            stage: sourceStage,
-            delta: -Number(rawEntry.quantity),
+            stage: targetStage,
+            machine: null,
+            delta: quantity,
+            extraDelta: extraPieces,
+            wastageDelta: wastagePieces
           });
+
+          // Nothing stays behind at the source stage for this item/quality.
+          await InventoryBalance.deleteOne({ _id: sourceBalance._id });
+        } else {
+          await adjustBalance({
+            item: item._id,
+            quality: quality._id,
+            stage: targetStage,
+            machine: machine?._id || null,
+            delta: quantity,
+          });
+
+          if (sourceStage) {
+            await adjustBalance({
+              item: item._id,
+              quality: quality._id,
+              stage: sourceStage,
+              delta: -quantity,
+            });
+          }
         }
 
         let linkedOrder = null;
@@ -317,7 +398,10 @@ class InventoryService {
           brand: brand._id,
           category: category._id,
           machine: machine?._id || null,
-          quantity: Number(rawEntry.quantity),
+          quantity,
+          unit: getStageUnit(targetStage),
+          extraPieces,
+          wastagePieces,
           fromStage: sourceStage,
           toStage: targetStage,
           sourceType: targetStage === "Dispatched" ? "order" : "inventory",
@@ -454,3 +538,7 @@ class InventoryService {
 }
 
 module.exports = InventoryService;
+module.exports.PIECES_PER_DOZEN = PIECES_PER_DOZEN;
+module.exports.PIECES_PER_BOX = PIECES_PER_BOX;
+module.exports.BOX_UNIT_STAGES = BOX_UNIT_STAGES;
+module.exports.getStageUnit = getStageUnit;

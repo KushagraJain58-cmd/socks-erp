@@ -31,6 +31,23 @@ const inventoryEntrySchema = new mongoose.Schema(
       type: Number,
       required: true
     },
+    // Unit the quantity above is recorded in: dozens up to Press, boxes from
+    // Finished Stock onwards.
+    unit: {
+      type: String,
+      enum: ["dozens", "boxes"],
+      default: "dozens"
+    },
+    // Loose pieces recorded alongside the boxes (Finished Stock onwards).
+    extraPieces: {
+      type: Number,
+      default: 0
+    },
+    // Pieces that were left behind at the source stage and could not be boxed.
+    wastagePieces: {
+      type: Number,
+      default: 0
+    },
     fromStage: {
       type: String,
       trim: true,

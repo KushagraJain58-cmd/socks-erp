@@ -22,7 +22,22 @@ const inventoryBalanceSchema = new mongoose.Schema(
       ref: "Machine",
       default: null
     },
+    // Unit depends on the stage: dozens up to and including Press, boxes from
+    // Finished Stock onwards (see UNITS_BY_STAGE in inventory.service.js).
     quantity: {
+      type: Number,
+      required: true,
+      default: 0
+    },
+    // Loose pieces that did not make up a full box. Only used from the Finished
+    // Stock stage onwards; always counted in pieces.
+    extraPieces: {
+      type: Number,
+      required: true,
+      default: 0
+    },
+    // Pieces left over at Press that could not be boxed. Always in pieces.
+    wastagePieces: {
       type: Number,
       required: true,
       default: 0
