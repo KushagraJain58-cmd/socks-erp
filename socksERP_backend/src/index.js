@@ -65,12 +65,15 @@ app.use((req, res, next) => {
 //place errorhandler at the end just before when we call our listner
 app.use(errorHandler);
 
-server.listen(PORT, (err) => {
-    if (err) {
-        console.log(err);
-    } else {
-        console.log(`Server is live at localhost:${PORT}`)
-    }
-});
+// Vercel runs the exported app as a serverless function, so only listen locally.
+if (!process.env.VERCEL) {
+    server.listen(PORT, (err) => {
+        if (err) {
+            console.log(err);
+        } else {
+            console.log(`Server is live at localhost:${PORT}`)
+        }
+    });
+}
 
 module.exports = app;
