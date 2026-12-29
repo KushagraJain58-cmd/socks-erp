@@ -50,6 +50,12 @@ const itemSchema = new mongoose.Schema(
       trim: true,
       default: ""
     },
+    // Allowed +/- difference (in kg) between the recorded weight and the
+    // expected weight (weight per dozen x dozens) at Machine stage.
+    weightDifference: {
+      type: Number,
+      default: null
+    },
     mrp: {
       type: Number,
       default: null

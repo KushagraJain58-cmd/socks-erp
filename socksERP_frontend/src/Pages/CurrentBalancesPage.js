@@ -1,10 +1,11 @@
 import React, { useContext, useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { ChevronRight, Download, Search, X } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { useQuery } from "react-query";
 import { AppContext } from "../context/AppContextProvider";
 import useAxiosInstance from "../lib/useAxiosInstance";
 import { exportBalanceMatrix, formatDate } from "../utils/balanceHelpers";
+import ItemFlowModal from "../Components/ItemFlowModal";
 
 function getCurrentUser(rawUser) {
   return rawUser?.clientUser || rawUser || null;
@@ -16,6 +17,7 @@ function CurrentBalancesPage() {
   const user = getCurrentUser(rawUser);
   const canView = ["Admin", "Manager"].includes(user?.role);
 
+  const [flowTarget, setFlowTarget] = useState(null);
   const [filters, setFilters] = useState({
     search: "",
     quality: "",
@@ -200,14 +202,14 @@ function CurrentBalancesPage() {
             <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">
               Search Item
             </label>
-            <div className="flex items-center gap-3 rounded-[22px] border border-white/10 bg-white/[0.04] px-4">
+            <div className="app-input flex items-center gap-3">
               <Search className="h-5 w-5 text-[color:var(--text-soft)]" />
               <input
                 type="text"
                 value={filters.search}
                 onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
                 placeholder="Search by item name..."
-                className="h-14 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
+                className="h-11 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
               />
             </div>
           </div>
@@ -314,18 +316,54 @@ function CurrentBalancesPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="w-full rounded-[22px] border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-[color:var(--text-soft)] transition hover:bg-white/10"
+              className="filter-clear"
             >
+              <X className="h-4 w-4" />
               Clear Filters
             </button>
           </div>
         </div>
+
+        {(() => {
+          const labels = {
+            search: "Search",
+            quality: "Color & Size",
+            stage: "Stage",
+            brand: "Brand",
+            category: "Category",
+            startDate: "From",
+            endDate: "To"
+          };
+          const active = Object.keys(labels).filter((key) => filters[key]);
+          if (!active.length) return null;
+          return (
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+              <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--text-soft)]">
+                Active filters
+              </span>
+              {active.map((key) => (
+                <span key={key} className="filter-chip">
+                  {labels[key]}: {filters[key]}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${labels[key]} filter`}
+                    onClick={() =>
+                      setFilters((current) => ({ ...current, [key]: "", ...(key === "brand" ? { category: "" } : {}) }))
+                    }
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          );
+        })()}
       </section>
 
       <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-4 shadow-lg sm:p-6">
         {balancesQuery.isLoading ? (
           <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
-            Loading current balances...
+            <span className="inline-flex items-center gap-3"><span className="spinner" />Loading current balances...</span>
           </div>
         ) : null}
 
@@ -337,58 +375,121 @@ function CurrentBalancesPage() {
         ) : null}
 
         {!balancesQuery.isLoading &&
-          groupedBalances.map((group) => (
-            <div
-              key={`${group.brand}-${group.category}`}
-              className="mb-6 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.02] last:mb-0"
-            >
-              <div className="flex flex-col gap-2 border-b border-white/10 bg-white/[0.04] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">
-                    Brand / Category
-                  </p>
-                  <h3 className="mt-1 text-lg font-semibold text-[color:var(--text-strong)]">
-                    {group.brand} / {group.category}
-                  </h3>
+          groupedBalances.map((group) => {
+            const groupTotal = group.items.reduce((sum, item) => sum + item.total, 0);
+            return (
+              <div
+                key={`${group.brand}-${group.category}`}
+                className="mb-6 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.02] last:mb-0"
+              >
+                <div className="flex flex-col gap-2 border-b border-white/10 bg-gradient-to-r from-[color:var(--accent)]/10 to-transparent px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">
+                      Brand / Category
+                    </p>
+                    <h3 className="mt-1 text-lg font-semibold text-[color:var(--text-strong)]">
+                      {group.brand} <span className="text-[color:var(--text-soft)]">/</span> {group.category}
+                    </h3>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--text-soft)]">
+                      {group.items.length} item{group.items.length === 1 ? "" : "s"}
+                    </span>
+                    <span className="rounded-full bg-[color:var(--accent)]/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--accent)]">
+                      Total {groupTotal}
+                    </span>
+                  </div>
                 </div>
-                <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--text-soft)]">
-                  {group.items.length} item{group.items.length === 1 ? "" : "s"}
-                </span>
-              </div>
 
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-white/10 text-sm">
-                  <thead className="bg-white/5 text-left text-[color:var(--text-soft)]">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Item</th>
-                      {qualityColumns.map((quality) => (
-                        <th key={quality} className="px-4 py-3 font-semibold">
-                          {quality}
-                        </th>
-                      ))}
-                      <th className="px-4 py-3 font-semibold">Total</th>
-                      <th className="px-4 py-3 font-semibold">Last Updated</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/10">
-                    {group.items.map((item) => (
-                      <tr key={item.itemId} className="bg-white/[0.02]">
-                        <td className="px-4 py-3 font-medium text-[color:var(--text-strong)]">{item.itemName}</td>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-sm">
+                    <thead className="sticky top-0 bg-[color:var(--panel)] text-left text-xs uppercase tracking-[0.14em] text-[color:var(--text-soft)]">
+                      <tr className="border-b border-white/10">
+                        <th className="px-5 py-3 font-semibold">Item</th>
                         {qualityColumns.map((quality) => (
-                          <td key={quality} className="px-4 py-3 text-[color:var(--text-soft)]">
-                            {item.quantities[quality] || 0}
-                          </td>
+                          <th key={quality} className="px-4 py-3 text-center font-semibold">
+                            {quality}
+                          </th>
                         ))}
-                        <td className="px-4 py-3 font-semibold text-[color:var(--text-strong)]">{item.total}</td>
-                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{formatDate(item.updatedAt)}</td>
+                        <th className="px-4 py-3 text-center font-semibold">Total</th>
+                        <th className="px-4 py-3 font-semibold">Last Updated</th>
+                        <th className="w-10 px-2 py-3" />
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {group.items.map((item) => {
+                        const openFlow = (qualityId = "") =>
+                          setFlowTarget({
+                            itemId: item.itemId,
+                            itemName: item.itemName,
+                            brandName: group.brand,
+                            categoryName: group.category,
+                            qualityId
+                          });
+                        return (
+                          <tr
+                            key={item.itemId}
+                            onClick={() => openFlow()}
+                            title="Click to see this item's distribution flow"
+                            className="group cursor-pointer border-b border-white/5 transition last:border-b-0 odd:bg-white/[0.015] hover:bg-[color:var(--accent)]/10"
+                          >
+                            <td className="px-5 py-4 font-semibold text-[color:var(--text-strong)]">
+                              {item.itemName}
+                            </td>
+                            {qualityColumns.map((quality) => {
+                              const value = item.quantities[quality] || 0;
+                              return (
+                                <td key={quality} className="px-4 py-4 text-center">
+                                  {value ? (
+                                    <span
+                                      className={`inline-block min-w-[3rem] rounded-full px-3 py-1 text-sm font-semibold ${
+                                        value < 0
+                                          ? "bg-[color:var(--danger)]/15 text-[color:var(--danger)]"
+                                          : "bg-[color:var(--accent)]/15 text-[color:var(--accent)]"
+                                      }`}
+                                    >
+                                      {value}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[color:var(--text-soft)] opacity-40">–</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                            <td className="px-4 py-4 text-center text-base font-bold text-[color:var(--text-strong)]">
+                              {item.total}
+                            </td>
+                            <td className="px-4 py-4 text-[color:var(--text-soft)]">{formatDate(item.updatedAt)}</td>
+                            <td className="px-2 py-4 text-[color:var(--text-soft)] transition group-hover:translate-x-0.5 group-hover:text-[color:var(--accent)]">
+                              <ChevronRight className="h-5 w-5" />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+
+        {!balancesQuery.isLoading && groupedBalances.length ? (
+          <p className="mt-4 text-center text-xs text-[color:var(--text-soft)]">
+            Tip: click any row to see how that item moved through the stages.
+          </p>
+        ) : null}
       </section>
+
+      {flowTarget ? (
+        <ItemFlowModal
+          itemId={flowTarget.itemId}
+          itemName={flowTarget.itemName}
+          brandName={flowTarget.brandName}
+          categoryName={flowTarget.categoryName}
+          initialQualityId={flowTarget.qualityId}
+          onClose={() => setFlowTarget(null)}
+        />
+      ) : null}
     </div>
   );
 }

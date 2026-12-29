@@ -35,6 +35,15 @@ class InventoryController {
     }
   }
 
+  static async getMachineWeightDifferences(req, res) {
+    try {
+      const rows = await InventoryService.getMachineWeightDifferences(req.authData.user, req.query);
+      return res.status(200).json(Responses.successResponse("Machine weight differences fetched successfully", rows));
+    } catch (error) {
+      return res.status(error.status || 500).json(Responses.errorResponse(error));
+    }
+  }
+
   static async getBatches(req, res) {
     try {
       const batches = await InventoryService.getBatches(req.authData.user);

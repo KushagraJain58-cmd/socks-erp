@@ -41,6 +41,12 @@ const inventoryBalanceSchema = new mongoose.Schema(
       type: Number,
       required: true,
       default: 0
+    },
+    // Pieces short at packing time. Always in pieces.
+    shortagePieces: {
+      type: Number,
+      required: true,
+      default: 0
     }
   },
   {

@@ -1,5 +1,11 @@
 import * as XLSX from "xlsx-js-style";
 
+// All weights are recorded and shown in kg.
+export function formatWeight(kg) {
+  if (kg === null || kg === undefined || Number.isNaN(Number(kg))) return "--";
+  return `${Math.round(Number(kg) * 1000) / 1000} kg`;
+}
+
 export function formatDate(value) {
   if (!value) return "--";
   return new Date(value).toLocaleDateString("en-IN");

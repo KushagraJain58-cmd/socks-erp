@@ -128,14 +128,14 @@ function StockShortagePage() {
             <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">
               Search
             </label>
-            <div className="flex items-center gap-3 rounded-[22px] border border-white/10 bg-white/[0.04] px-4">
+            <div className="app-input flex items-center gap-3">
               <Search className="h-5 w-5 text-[color:var(--text-soft)]" />
               <input
                 type="text"
                 value={filters.search}
                 onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
                 placeholder="Search by item, quality, stage..."
-                className="h-14 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
+                className="h-11 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
               />
             </div>
           </div>
@@ -209,7 +209,7 @@ function StockShortagePage() {
       <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-4 shadow-lg sm:p-6">
         {balancesQuery.isLoading ? (
           <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
-            Loading stock shortages...
+            <span className="inline-flex items-center gap-3"><span className="spinner" />Loading stock shortages...</span>
           </div>
         ) : null}
 

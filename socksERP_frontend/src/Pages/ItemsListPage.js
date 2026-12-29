@@ -5,13 +5,15 @@ import * as XLSX from "xlsx-js-style";
 import { AppContext } from "../context/AppContextProvider";
 import useAxiosInstance from "../lib/useAxiosInstance";
 import { PACKING_STAGE, PIECES_PER_BOX, PIECES_PER_DOZEN, getQuantityLabel, getStageUnit, getStageUnitLabel } from "../utils/units";
+import ConfirmModal from "../Components/ConfirmModal";
+import { formatWeight } from "../utils/balanceHelpers";
 
 const STAGE_TEMPLATE_COLUMNS = {
   Machine: ["Item Name", "Color & Size", "Quantity (Dozens)", "Machine Code", "Remarks"],
   Silia: ["Item Name", "Color & Size", "Quantity (Dozens)", "Remarks"],
   "Unfinished / Loose": ["Item Name", "Color & Size", "Quantity (Dozens)", "Remarks"],
   Press: ["Item Name", "Color & Size", "Quantity (Dozens)", "Source", "Remarks"],
-  "Finished Stock": ["Item Name", "Color & Size", "Quantity (Boxes)", "Extra Pieces", "Remarks"],
+  "Finished Stock": ["Item Name", "Color & Size", "Quantity (Boxes)", "Extra Pieces", "Shortage Pieces", "Wastage Pieces", "Remarks"],
   Orders: ["Item Name", "Color & Size", "Quantity (Boxes)", "Distributor Name", "Retailer Name", "Dispatch Date", "Remarks"],
   Dispatched: ["Order Number", "Quantity (Boxes)"]
 };
@@ -71,6 +73,8 @@ const initialForm = {
   quality: "",
   quantity: "",
   extraPieces: "",
+  shortagePieces: "",
+  wastagePieces: "",
   remarks: "",
   distributorName: "",
   retailerName: "",
@@ -138,6 +142,12 @@ function ItemsListPage() {
     { refetchOnWindowFocus: false }
   );
 
+  const pressBalanceQuery = useQuery(
+    ["inventory-press-balance", form.item, form.quality],
+    () => axiosInstance.get("/api/inventory/balances", { params: { stage: "Press", itemId: form.item } }),
+    { enabled: form.stage === PACKING_STAGE && Boolean(form.item && form.quality), refetchOnWindowFocus: false }
+  );
+
   const flowStages = processFlowQuery.data?.data?.data?.stages || [];
   const items = itemsQuery.data?.data?.data || [];
   const openOrders = openOrdersQuery.data?.data?.data || [];
@@ -171,13 +181,38 @@ function ItemsListPage() {
   const isPackingStage = form.stage === PACKING_STAGE;
   const stageUnit = getStageUnit(form.stage);
   const packedPieces = isPackingStage
-    ? Number(form.quantity || 0) * PIECES_PER_BOX + Number(form.extraPieces || 0)
+    ? Number(form.quantity || 0) * PIECES_PER_BOX +
+      Number(form.extraPieces || 0) +
+      Number(form.shortagePieces || 0) +
+      Number(form.wastagePieces || 0)
     : 0;
+
+  // Press balance (dozens) for the selected item + colour, shown while packing.
+  const pressDozens = isPackingStage && form.item && form.quality
+    ? (pressBalanceQuery.data?.data?.data || [])
+        .filter((row) => (row.quality?._id || row.quality) === form.quality && !row.machine)
+        .reduce((sum, row) => sum + Number(row.quantity || 0), 0)
+    : null;
+  const pressPieces = pressDozens === null || !pressBalanceQuery.isSuccess ? null : Math.round(pressDozens * PIECES_PER_DOZEN);
+
+  // "Expected 1000 g ± 100" for a Machine row, from the item's weight per dozen.
+  const getExpectedWeightHint = (entry) => {
+    const itemRecord = items.find((candidate) => candidate._id === entry.item);
+    const match = String(itemRecord?.weight || "").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)\s*(kg|g|gm|gms|gram|grams)?$/);
+    if (!match) return "";
+    const perDozen = Number(match[1]) / (match[2] && match[2] !== "kg" ? 1000 : 1);
+    const expected = perDozen * Number(entry.quantity || 0);
+    const allowed = itemRecord?.weightDifference;
+    return `Expected ${formatWeight(expected)}${allowed != null ? ` ± ${formatWeight(allowed)}` : ""}`;
+  };
+
+  const [pendingSavePayload, setPendingSavePayload] = useState(null);
 
   const saveListMutation = useMutation(
     (payload) => axiosInstance.post("/api/inventory/batches", payload),
     {
       onSuccess: () => {
+        setPendingSavePayload(null);
         setPendingEntries([]);
         setEditingIndex(null);
         setForm({
@@ -188,7 +223,10 @@ function ItemsListPage() {
         queryClient.invalidateQueries("inventory-open-orders");
         queryClient.invalidateQueries("inventory-batches");
       },
-      onError: (error) => setPageError(error?.response?.data?.message || "Unable to save list")
+      onError: (error) => {
+        setPendingSavePayload(null);
+        setPageError(error?.response?.data?.message || "Unable to save list");
+      }
     }
   );
 
@@ -204,6 +242,8 @@ function ItemsListPage() {
       if (field === "stage") {
         next.sourceStage = "";
         next.extraPieces = "";
+        next.shortagePieces = "";
+        next.wastagePieces = "";
         next.orderId = "";
         next.distributorName = "";
         next.retailerName = "";
@@ -256,7 +296,16 @@ function ItemsListPage() {
       if (Number.isNaN(extras) || extras < 0 || !Number.isInteger(extras)) {
         return "Extra pieces must be a whole number of pieces";
       }
-      if (boxes <= 0 && extras <= 0) return "Enter a quantity in boxes or extra pieces";
+      for (const [label, raw] of [["Shortage", form.shortagePieces], ["Wastage", form.wastagePieces]]) {
+        const value = Number(raw || 0);
+        if (Number.isNaN(value) || value < 0 || !Number.isInteger(value)) {
+          return `${label} must be a whole number of pieces`;
+        }
+      }
+      if (packedPieces <= 0) return "Enter a quantity in boxes, extra, shortage or wastage pieces";
+      if (pressPieces !== null && packedPieces > pressPieces) {
+        return `Only ${pressPieces} pieces are available at Press for this item and colour`;
+      }
     } else if (!form.quantity || Number(form.quantity) <= 0) {
       return "Quantity must be greater than zero";
     }
@@ -305,7 +354,10 @@ function ItemsListPage() {
       quantity: Number(form.quantity || 0),
       unit: stageUnit,
       extraPieces: isPackingStage ? Number(form.extraPieces || 0) : 0,
+      shortagePieces: isPackingStage ? Number(form.shortagePieces || 0) : 0,
+      wastagePieces: isPackingStage ? Number(form.wastagePieces || 0) : 0,
       remarks: form.remarks.trim(),
+      totalWeight: "",
       orderDetails:
         form.stage === "Orders"
           ? {
@@ -341,6 +393,8 @@ function ItemsListPage() {
       quality: row.quality,
       quantity: String(row.quantity),
       extraPieces: row.extraPieces ? String(row.extraPieces) : "",
+      shortagePieces: row.shortagePieces ? String(row.shortagePieces) : "",
+      wastagePieces: row.wastagePieces ? String(row.wastagePieces) : "",
       remarks: row.remarks || "",
       distributorName: row.orderDetails?.distributorName || "",
       retailerName: row.orderDetails?.retailerName || "",
@@ -356,7 +410,15 @@ function ItemsListPage() {
       return;
     }
 
-    saveListMutation.mutate({
+    const missingWeight = pendingEntries.find(
+      (entry) => entry.stage === "Machine" && (entry.totalWeight === "" || entry.totalWeight == null || Number(entry.totalWeight) <= 0)
+    );
+    if (missingWeight) {
+      setPageError(`Enter the total weight (kg) for ${missingWeight.itemName} (${missingWeight.qualityName}) before saving`);
+      return;
+    }
+
+    setPendingSavePayload({
       entries: pendingEntries.map((entry) => ({
         stage: entry.stage,
         sourceStage: entry.sourceStage,
@@ -366,7 +428,10 @@ function ItemsListPage() {
         quality: entry.quality,
         quantity: entry.quantity,
         extraPieces: entry.extraPieces || 0,
+        shortagePieces: entry.shortagePieces || 0,
+        wastagePieces: entry.wastagePieces || 0,
         remarks: entry.remarks,
+        totalWeight: entry.stage === "Machine" && entry.totalWeight !== "" ? Number(entry.totalWeight) : undefined,
         orderDetails: entry.orderDetails,
         orderId: entry.orderId,
         machine: entry.machine
@@ -411,6 +476,8 @@ function ItemsListPage() {
           quantity,
           unit: getStageUnit(stage),
           extraPieces: 0,
+          shortagePieces: 0,
+          wastagePieces: 0,
           remarks: "",
           orderDetails: null,
           orderId: order._id,
@@ -423,6 +490,8 @@ function ItemsListPage() {
     const qualityName = String(getField(row, "Color & Size") || "").trim();
     const quantity = Number(getField(row, "Quantity (Boxes)", "Quantity (Dozens)", "Quantity", "Qty") || 0);
     const extraPieces = Number(getField(row, "Extra Pieces", "Extras", "Extra Pcs") || 0);
+    const shortagePieces = Number(getField(row, "Shortage Pieces", "Shortage") || 0);
+    const wastagePieces = Number(getField(row, "Wastage Pieces", "Wastage") || 0);
     const remarks = String(getField(row, "Remarks", "Note") || "").trim();
 
     if (!itemName) return { error: "Item Name is required" };
@@ -441,8 +510,13 @@ function ItemsListPage() {
       if (Number.isNaN(extraPieces) || extraPieces < 0 || !Number.isInteger(extraPieces)) {
         return { error: "Extra Pieces must be a whole number of pieces" };
       }
-      if (quantity <= 0 && extraPieces <= 0) {
-        return { error: "Enter a quantity in boxes or extra pieces" };
+      for (const [label, value] of [["Shortage Pieces", shortagePieces], ["Wastage Pieces", wastagePieces]]) {
+        if (Number.isNaN(value) || value < 0 || !Number.isInteger(value)) {
+          return { error: `${label} must be a whole number of pieces` };
+        }
+      }
+      if (quantity <= 0 && extraPieces <= 0 && shortagePieces <= 0 && wastagePieces <= 0) {
+        return { error: "Enter a quantity in boxes, extra, shortage or wastage pieces" };
       }
     } else if (!quantity || quantity <= 0) {
       return { error: "Quantity must be greater than zero" };
@@ -502,6 +576,8 @@ function ItemsListPage() {
         quantity,
         unit: getStageUnit(stage),
         extraPieces: stage === PACKING_STAGE ? extraPieces : 0,
+        shortagePieces: stage === PACKING_STAGE ? shortagePieces : 0,
+        wastagePieces: stage === PACKING_STAGE ? wastagePieces : 0,
         remarks,
         orderDetails,
         orderId: null,
@@ -590,9 +666,10 @@ function ItemsListPage() {
 
       <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-6 shadow-lg">
         <h3 className="text-xl font-semibold text-[color:var(--text-strong)]">Add To Working List</h3>
-        <div className="mt-5 grid gap-4 lg:grid-cols-4">
+        <div className="fill-state mt-5 grid gap-4 lg:grid-cols-4">
           {/* <select
             className="app-input"
+            required
             value={form.stage}
             onChange={(event) => handleFormChange("stage", event.target.value)}
             disabled={!isPrivileged && Boolean(effectiveUserStage)}
@@ -605,6 +682,7 @@ function ItemsListPage() {
           </select> */}
           <select
             className="app-input"
+            required
             value={form.stage}
             onChange={(event) => handleFormChange("stage", event.target.value)}
             disabled={!isPrivileged && Boolean(effectiveUserStage)}
@@ -625,6 +703,7 @@ function ItemsListPage() {
           {form.stage === "Press" ? (
             <select
               className="app-input"
+              required
               value={form.sourceStage}
               onChange={(event) => handleFormChange("sourceStage", event.target.value)}
             >
@@ -638,6 +717,7 @@ function ItemsListPage() {
           {form.stage === "Machine" ? (
             <select
               className="app-input"
+              required
               value={form.machine}
               onChange={(event) => handleFormChange("machine", event.target.value)}
             >
@@ -653,6 +733,7 @@ function ItemsListPage() {
           {form.stage === "Dispatched" ? (
             <select
               className="app-input lg:col-span-3"
+              required
               value={form.orderId}
               onChange={(event) => handleFormChange("orderId", event.target.value)}
             >
@@ -671,6 +752,7 @@ function ItemsListPage() {
 
           <select
             className="app-input"
+            required
             value={form.item}
             onChange={(event) => handleFormChange("item", event.target.value)}
             disabled={isDispatchStageLocked}
@@ -696,6 +778,7 @@ function ItemsListPage() {
 
           <select
             className="app-input"
+            required
             value={form.quality}
             onChange={(event) => handleFormChange("quality", event.target.value)}
             disabled={isDispatchStageLocked}
@@ -713,6 +796,7 @@ function ItemsListPage() {
             max={form.stage === "Dispatched" && selectedOrderRemaining !== null ? selectedOrderRemaining : undefined}
             className="app-input"
             placeholder={getQuantityLabel(form.stage)}
+            required={!isPackingStage}
             value={form.quantity}
             onChange={(event) => handleFormChange("quantity", event.target.value)}
           />
@@ -730,15 +814,84 @@ function ItemsListPage() {
           ) : null}
 
           {isPackingStage ? (
-            <div className="lg:col-span-4 flex items-start gap-3 rounded-[22px] border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[color:var(--text-soft)]">
-              <Info className="mt-0.5 h-5 w-5 flex-shrink-0" />
-              <p>
-                Finished Stock is recorded in <span className="font-semibold text-[color:var(--text-strong)]">boxes</span> of{" "}
-                {PIECES_PER_BOX} pieces, plus loose <span className="font-semibold text-[color:var(--text-strong)]">extra pieces</span>.
-                This entry accounts for{" "}
-                <span className="font-semibold text-[color:var(--text-strong)]">{packedPieces} piece{packedPieces === 1 ? "" : "s"}</span>.
-                The full Press balance for this item and colour ({PIECES_PER_DOZEN} pieces per dozen) is cleared — anything
-                that could not be packed is recorded as wastage pieces.
+            <input
+              type="number"
+              min="0"
+              step="1"
+              className="app-input"
+              placeholder="Shortage (Pieces)"
+              value={form.shortagePieces}
+              onChange={(event) => handleFormChange("shortagePieces", event.target.value)}
+            />
+          ) : null}
+
+          {isPackingStage ? (
+            <input
+              type="number"
+              min="0"
+              step="1"
+              className="app-input"
+              placeholder="Wastage (Pieces)"
+              value={form.wastagePieces}
+              onChange={(event) => handleFormChange("wastagePieces", event.target.value)}
+            />
+          ) : null}
+
+          {isPackingStage ? (
+            <div className="lg:col-span-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-[24px] border border-[color:var(--accent)]/30 bg-[color:var(--accent)]/10 px-5 py-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--text-soft)]">
+                    This entry accounts for
+                  </p>
+                  <p className="mt-1 text-3xl font-bold text-[color:var(--accent)]">
+                    {packedPieces}{" "}
+                    <span className="text-base font-semibold">piece{packedPieces === 1 ? "" : "s"}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-[color:var(--text-soft)]">
+                    Boxes × {PIECES_PER_BOX} + extra + shortage + wastage
+                  </p>
+                </div>
+
+                <div
+                  className={`rounded-[24px] border px-5 py-4 ${
+                    pressPieces !== null && packedPieces > pressPieces
+                      ? "border-[color:var(--danger)]/40 bg-[color:var(--danger)]/10"
+                      : "border-white/10 bg-white/[0.04]"
+                  }`}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--text-soft)]">
+                    Press balance (this item &amp; colour)
+                  </p>
+                  {pressPieces !== null ? (
+                    <>
+                      <p className="mt-1 text-3xl font-bold text-[color:var(--text-strong)]">
+                        {Math.floor(pressPieces / PIECES_PER_DOZEN)}{" "}
+                        <span className="text-base font-semibold">
+                          dozen{pressPieces % PIECES_PER_DOZEN ? ` ${pressPieces % PIECES_PER_DOZEN} pcs` : ""}
+                        </span>{" "}
+                        <span className="text-base font-medium text-[color:var(--text-soft)]">({pressPieces} pieces)</span>
+                      </p>
+                      <p
+                        className={`mt-1 text-xs ${
+                          packedPieces > pressPieces ? "font-semibold text-[color:var(--danger)]" : "text-[color:var(--text-soft)]"
+                        }`}
+                      >
+                        {packedPieces > pressPieces
+                          ? `Exceeds Press balance by ${packedPieces - pressPieces} pieces`
+                          : `${pressPieces - packedPieces} pieces will remain in Press`}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm text-[color:var(--text-soft)]">Select an item and colour to see it.</p>
+                  )}
+                </div>
+              </div>
+
+              <p className="flex items-start gap-2 px-1 text-xs text-[color:var(--text-soft)]">
+                <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                Recorded in boxes of {PIECES_PER_BOX} pieces plus loose extra pieces; shortage and wastage are in pieces.
+                Only the accounted pieces are deducted from Press — the rest stays there.
               </p>
             </div>
           ) : null}
@@ -748,18 +901,21 @@ function ItemsListPage() {
               <input
                 className="app-input"
                 placeholder="Distributor Name"
+                required
                 value={form.distributorName}
                 onChange={(event) => handleFormChange("distributorName", event.target.value)}
               />
               <input
                 className="app-input"
                 placeholder="Retailer Name"
+                required
                 value={form.retailerName}
                 onChange={(event) => handleFormChange("retailerName", event.target.value)}
               />
               <input
                 type="date"
                 className="app-input"
+                required
                 value={form.dispatchDate}
                 onChange={(event) => handleFormChange("dispatchDate", event.target.value)}
               />
@@ -778,6 +934,7 @@ function ItemsListPage() {
               <textarea
                 className="app-input min-h-[120px] w-full resize-y py-4"
                 placeholder="Special note for this school item..."
+                required
                 value={form.remarks}
                 onChange={(event) => handleFormChange("remarks", event.target.value)}
               />
@@ -872,7 +1029,7 @@ function ItemsListPage() {
             </p>
           </div>
           <button type="button" onClick={handleSaveList} disabled={saveListMutation.isLoading} className="app-button-primary gap-2">
-            <Save className="h-4 w-4" />
+            {saveListMutation.isLoading ? <span className="spinner spinner-sm" /> : <Save className="h-4 w-4" />}
             {saveListMutation.isLoading ? "Saving..." : "Save List"}
           </button>
         </div>
@@ -890,6 +1047,9 @@ function ItemsListPage() {
                 <th className="px-4 py-3 font-semibold">Machine</th>
                 <th className="px-4 py-3 font-semibold">Quantity</th>
                 <th className="px-4 py-3 font-semibold">Extra Pcs</th>
+                <th className="px-4 py-3 font-semibold">Shortage Pcs</th>
+                <th className="px-4 py-3 font-semibold">Wastage Pcs</th>
+                <th className="px-4 py-3 font-semibold">Total Weight (kg) <span className="text-[color:var(--danger)]">*</span></th>
                 <th className="px-4 py-3 font-semibold">Actions</th>
               </tr>
             </thead>
@@ -908,6 +1068,48 @@ function ItemsListPage() {
                   </td>
                   <td className="px-4 py-3 text-[color:var(--text-soft)]">
                     {entry.stage === PACKING_STAGE ? entry.extraPieces || 0 : "--"}
+                  </td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                    {entry.stage === PACKING_STAGE ? entry.shortagePieces || 0 : "--"}
+                  </td>
+                  <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                    {entry.stage === PACKING_STAGE ? entry.wastagePieces || 0 : "--"}
+                  </td>
+                  <td className="px-4 py-3">
+                    {entry.stage === "Machine" ? (
+                      <div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          className="app-input w-40"
+                          style={{
+                            border: `2px solid ${
+                              entry.totalWeight === "" || entry.totalWeight == null || Number(entry.totalWeight) <= 0
+                                ? "#9ca3af"
+                                : "#16a34a"
+                            }`,
+                            background: "#ffffff",
+                            color: "#0f172a"
+                          }}
+                          placeholder="Enter weight (kg)"
+                          required
+                          value={entry.totalWeight ?? ""}
+                          onChange={(event) =>
+                            setPendingEntries((current) =>
+                              current.map((row, rowIndex) =>
+                                rowIndex === index ? { ...row, totalWeight: event.target.value } : row
+                              )
+                            )
+                          }
+                        />
+                        {getExpectedWeightHint(entry) ? (
+                          <p className="mt-1 text-xs text-[color:var(--text-soft)]">{getExpectedWeightHint(entry)}</p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      "--"
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
@@ -972,6 +1174,16 @@ function ItemsListPage() {
           </div>
         </section>
       ) : null}
+      <ConfirmModal
+        open={Boolean(pendingSavePayload)}
+        icon={Save}
+        title="Save this list?"
+        message={`${pendingEntries.length} record${pendingEntries.length === 1 ? "" : "s"} will be saved and stock balances will be updated.`}
+        confirmLabel="Save list"
+        loading={saveListMutation.isLoading}
+        onCancel={() => setPendingSavePayload(null)}
+        onConfirm={() => saveListMutation.mutate(pendingSavePayload)}
+      />
     </div>
   );
 }

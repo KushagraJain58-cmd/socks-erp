@@ -77,6 +77,14 @@ function resolveShortageRange(period, dateStr) {
   return { start, end, days };
 }
 
+// Item weight is free text per dozen ("0.5", "0.5 kg", "500g"). A bare number is kg. Returns kg or null.
+function parseWeightGrams(value) {
+  const match = String(value ?? "").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)\s*(kg|g|gm|gms|gram|grams)?$/);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  return match[2] && match[2] !== "kg" ? amount / 1000 : amount;
+}
+
 function getUserDisplayName(user) {
   return [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() || user?.email || "Unknown User";
 }
@@ -89,10 +97,10 @@ function generateOrderNumber() {
   return `ORD-${datePart}-${timePart}-${randomPart}`;
 }
 
-async function adjustBalance({ item, quality, stage, machine, delta, extraDelta = 0, wastageDelta = 0 }) {
+async function adjustBalance({ item, quality, stage, machine, delta, extraDelta = 0, wastageDelta = 0, shortageDelta = 0 }) {
   const balance = await InventoryBalance.findOneAndUpdate(
     { item, quality, stage, machine: machine || null },
-    { $inc: { quantity: delta, extraPieces: extraDelta, wastagePieces: wastageDelta } },
+    { $inc: { quantity: delta, extraPieces: extraDelta, wastagePieces: wastageDelta, shortagePieces: shortageDelta } },
     {
       new: true,
       upsert: true,
@@ -102,7 +110,14 @@ async function adjustBalance({ item, quality, stage, machine, delta, extraDelta 
 
   // Only drop the row once nothing at all is left on it — a row can still hold
   // extra/wastage pieces after its boxed quantity reaches zero.
-  if (balance && balance.quantity === 0 && !balance.extraPieces && !balance.wastagePieces) {
+  // Fractional dozens (pieces / 12) can leave float dust, so compare with a tolerance.
+  if (
+    balance &&
+    Math.abs(balance.quantity) < 1e-9 &&
+    !balance.extraPieces &&
+    !balance.wastagePieces &&
+    !balance.shortagePieces
+  ) {
     await InventoryBalance.deleteOne({ _id: balance._id });
     return null;
   }
@@ -192,6 +207,8 @@ class InventoryService {
   static validateEntryForStage(entry, targetStage, category) {
     const quantity = Number(entry.quantity || 0);
     const extraPieces = Number(entry.extraPieces || 0);
+    const shortagePieces = Number(entry.shortagePieces || 0);
+    const wastagePieces = Number(entry.wastagePieces || 0);
 
     if (targetStage === PACKING_STAGE) {
       // Boxes may be fractional (5.5 boxes = 55 pieces); extra pieces are whole
@@ -202,8 +219,13 @@ class InventoryService {
       if (Number.isNaN(extraPieces) || extraPieces < 0 || !Number.isInteger(extraPieces)) {
         throw new BadRequest("Extra pieces must be a whole number of pieces");
       }
-      if (quantity <= 0 && extraPieces <= 0) {
-        throw new BadRequest("Enter a quantity in boxes or extra pieces");
+      for (const [label, value] of [["Shortage", shortagePieces], ["Wastage", wastagePieces]]) {
+        if (Number.isNaN(value) || value < 0 || !Number.isInteger(value)) {
+          throw new BadRequest(`${label} must be a whole number of pieces`);
+        }
+      }
+      if (quantity <= 0 && extraPieces <= 0 && shortagePieces <= 0 && wastagePieces <= 0) {
+        throw new BadRequest("Enter a quantity in boxes, extra, shortage or wastage pieces");
       }
     } else if (!quantity || quantity <= 0) {
       throw new BadRequest("Quantity must be greater than zero");
@@ -255,13 +277,16 @@ class InventoryService {
         const quantity = Number(rawEntry.quantity || 0);
         let extraPieces = 0;
         let wastagePieces = 0;
+        let shortagePieces = 0;
 
         if (targetStage === PACKING_STAGE) {
-          // Packing: pull everything the source stage holds for this item/quality,
-          // convert it to pieces, and account for it as boxes + extra pieces.
-          // Whatever could not be packed is wastage; the source row is cleared.
+          // Packing: boxes + extra + shortage + wastage (all in pieces) are
+          // deducted from the source stage. Whatever is left stays there.
           extraPieces = Number(rawEntry.extraPieces || 0);
-          const packedPieces = quantity * PIECES_PER_BOX + extraPieces;
+          shortagePieces = Number(rawEntry.shortagePieces || 0);
+          wastagePieces = Number(rawEntry.wastagePieces || 0);
+          const accountedPieces =
+            Math.round(quantity * PIECES_PER_BOX) + extraPieces + shortagePieces + wastagePieces;
 
           const sourceBalance = sourceStage
             ? await InventoryBalance.findOne({
@@ -272,20 +297,18 @@ class InventoryService {
               })
             : null;
 
-          const availablePieces = sourceBalance ? toPieces(sourceBalance.quantity, sourceStage) : 0;
+          const availablePieces = sourceBalance ? Math.round(toPieces(sourceBalance.quantity, sourceStage)) : 0;
           if (!sourceBalance || availablePieces <= 0) {
             throw new BadRequest(
               `No ${sourceStage} stock available for ${item.name} (${quality.name})`
             );
           }
 
-          if (packedPieces > availablePieces) {
+          if (accountedPieces > availablePieces) {
             throw new BadRequest(
-              `Recorded ${packedPieces} pieces but only ${availablePieces} pieces are available at ${sourceStage} for ${item.name} (${quality.name})`
+              `Recorded ${accountedPieces} pieces but only ${availablePieces} pieces are available at ${sourceStage} for ${item.name} (${quality.name})`
             );
           }
-
-          wastagePieces = availablePieces - packedPieces;
 
           await adjustBalance({
             item: item._id,
@@ -294,11 +317,18 @@ class InventoryService {
             machine: null,
             delta: quantity,
             extraDelta: extraPieces,
-            wastageDelta: wastagePieces
+            wastageDelta: wastagePieces,
+            shortageDelta: shortagePieces
           });
 
-          // Nothing stays behind at the source stage for this item/quality.
-          await InventoryBalance.deleteOne({ _id: sourceBalance._id });
+          // Deduct only what was accounted for; the rest remains at the source.
+          await adjustBalance({
+            item: item._id,
+            quality: quality._id,
+            stage: sourceStage,
+            machine: null,
+            delta: -(accountedPieces / PIECES_PER_DOZEN)
+          });
         } else {
           await adjustBalance({
             item: item._id,
@@ -392,7 +422,36 @@ class InventoryService {
           };
         }
 
+        let weightInfo = {};
+        if (targetStage === "Machine") {
+          const hasWeight = rawEntry.totalWeight !== undefined && rawEntry.totalWeight !== null && rawEntry.totalWeight !== "";
+          if (!hasWeight) {
+            throw new BadRequest(`Total weight (kg) is required for ${item.name} (${quality.name}) at Machine stage`);
+          }
+          {
+            const recorded = Number(rawEntry.totalWeight);
+            if (Number.isNaN(recorded) || recorded <= 0) {
+              throw new BadRequest("Total weight must be a number greater than zero (kg)");
+            }
+            const perDozen = parseWeightGrams(item.weight);
+            const allowed = item.weightDifference;
+            weightInfo = { recordedWeight: recorded };
+            if (perDozen && allowed !== null && allowed !== undefined) {
+              const expected = perDozen * quantity;
+              const difference = recorded - expected;
+              weightInfo = {
+                recordedWeight: recorded,
+                expectedWeight: expected,
+                weightDifference: difference,
+                allowedWeightDifference: allowed,
+                weightFlagged: Math.abs(difference) > allowed
+              };
+            }
+          }
+        }
+
         processedEntries.push({
+          ...weightInfo,
           item: item._id,
           quality: quality._id,
           brand: brand._id,
@@ -402,6 +461,7 @@ class InventoryService {
           unit: getStageUnit(targetStage),
           extraPieces,
           wastagePieces,
+          shortagePieces,
           fromStage: sourceStage,
           toStage: targetStage,
           sourceType: targetStage === "Dispatched" ? "order" : "inventory",
@@ -462,6 +522,48 @@ class InventoryService {
       .populate("entries.category")
       .populate("entries.machine")
       .sort({ createdAt: -1 });
+  }
+
+  static async getMachineWeightDifferences(user, filters = {}) {
+    if (!["Admin", "Manager"].includes(user.role)) {
+      throw new Forbidden("Only Admin and Manager can view weight differences");
+    }
+
+    const createdAt = {};
+    if (filters.startDate) createdAt.$gte = new Date(`${filters.startDate}T00:00:00.000`);
+    if (filters.endDate) createdAt.$lte = new Date(`${filters.endDate}T23:59:59.999`);
+    const query = { "entries.weightFlagged": true };
+    if (Object.keys(createdAt).length) query.createdAt = createdAt;
+
+    const batches = await InventoryBatch.find(query)
+      .populate("entries.item")
+      .populate("entries.quality")
+      .populate("entries.brand")
+      .populate("entries.category")
+      .populate("entries.machine")
+      .sort({ createdAt: -1 });
+
+    const rows = [];
+    batches.forEach((batch) => {
+      (batch.entries || []).forEach((entry) => {
+        if (!entry.weightFlagged) return;
+        rows.push({
+          date: batch.createdAt,
+          recordedBy: batch.createdByName,
+          item: entry.item,
+          quality: entry.quality,
+          brand: entry.brand,
+          category: entry.category,
+          machine: entry.machine,
+          quantity: entry.quantity,
+          recordedWeight: entry.recordedWeight,
+          expectedWeight: entry.expectedWeight,
+          weightDifference: entry.weightDifference,
+          allowedWeightDifference: entry.allowedWeightDifference
+        });
+      });
+    });
+    return rows;
   }
 
   static async getMachineProductionShortage(user, filters = {}) {

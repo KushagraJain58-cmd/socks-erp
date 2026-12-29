@@ -4,7 +4,7 @@ import { Navigate } from "react-router-dom";
 import { useQuery } from "react-query";
 import { AppContext } from "../context/AppContextProvider";
 import useAxiosInstance from "../lib/useAxiosInstance";
-import { exportBalanceMatrix, exportMachineShortage, formatDate, groupHeading } from "../utils/balanceHelpers";
+import { exportBalanceMatrix, exportMachineShortage, formatDate, formatWeight, groupHeading } from "../utils/balanceHelpers";
 
 function getCurrentUser(rawUser) {
   return rawUser?.clientUser || rawUser || null;
@@ -19,6 +19,8 @@ const SHORTAGE_PERIODS = [
   { id: "weekly", label: "Weekly" },
   { id: "monthly", label: "Monthly" }
 ];
+
+const formatGrams = formatWeight;
 
 function MachineBalancesPage() {
   const axiosInstance = useAxiosInstance();
@@ -37,6 +39,55 @@ function MachineBalancesPage() {
     period: "daily",
     date: todayIsoDate()
   });
+
+  const [weightFilters, setWeightFilters] = useState({
+    search: "",
+    brand: "",
+    category: "",
+    machine: "",
+    startDate: "",
+    endDate: ""
+  });
+
+  const weightQuery = useQuery(
+    ["machine-weight-differences", weightFilters.startDate, weightFilters.endDate],
+    () =>
+      axiosInstance.get("/api/inventory/machine-weight-differences", {
+        params: { startDate: weightFilters.startDate || undefined, endDate: weightFilters.endDate || undefined }
+      }),
+    { enabled: canView && activeTab === "weight", refetchOnWindowFocus: false }
+  );
+  const weightRows = useMemo(() => weightQuery.data?.data?.data || [], [weightQuery.data]);
+  const filteredWeightRows = useMemo(() => {
+    const query = weightFilters.search.trim().toLowerCase();
+    return weightRows.filter((row) => {
+      const values = [row.item?.name, row.brand?.name, row.category?.name, row.quality?.name, row.machine?.code, row.machine?.name]
+        .filter(Boolean)
+        .map((value) => value.toLowerCase());
+      return (
+        (!query || values.some((value) => value.includes(query))) &&
+        (!weightFilters.brand || row.brand?.name === weightFilters.brand) &&
+        (!weightFilters.category || row.category?.name === weightFilters.category) &&
+        (!weightFilters.machine || row.machine?._id === weightFilters.machine)
+      );
+    });
+  }, [weightRows, weightFilters]);
+  const weightBrandOptions = useMemo(
+    () => Array.from(new Set(weightRows.map((row) => row.brand?.name).filter(Boolean))).sort(),
+    [weightRows]
+  );
+  const weightCategoryOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          weightRows
+            .filter((row) => !weightFilters.brand || row.brand?.name === weightFilters.brand)
+            .map((row) => row.category?.name)
+            .filter(Boolean)
+        )
+      ).sort(),
+    [weightRows, weightFilters.brand]
+  );
 
   const balancesQuery = useQuery(
     ["machine-balances-data"],
@@ -219,7 +270,8 @@ function MachineBalancesPage() {
         <div className="mt-6 flex flex-wrap gap-3">
           {[
             { id: "distribution", label: "Stock Distribution" },
-            { id: "shortage", label: "Production Shortage" }
+            { id: "shortage", label: "Production Shortage" },
+            { id: "weight", label: "Weight Difference" }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -264,14 +316,14 @@ function MachineBalancesPage() {
             <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">
               Search
             </label>
-            <div className="flex items-center gap-3 rounded-[22px] border border-white/10 bg-white/[0.04] px-4">
+            <div className="app-input flex items-center gap-3">
               <Search className="h-5 w-5 text-[color:var(--text-soft)]" />
               <input
                 type="text"
                 value={filters.search}
                 onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
                 placeholder="Search item, brand, machine..."
-                className="h-14 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
+                className="h-11 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
               />
             </div>
           </div>
@@ -337,7 +389,7 @@ function MachineBalancesPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-[22px] border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-[color:var(--text-soft)] transition hover:bg-white/10"
+              className="filter-clear !w-auto px-5"
             >
               Clear Filters
             </button>
@@ -348,7 +400,7 @@ function MachineBalancesPage() {
       <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-4 shadow-lg sm:p-6">
         {balancesQuery.isLoading ? (
           <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
-            Loading machine balances...
+            <span className="inline-flex items-center gap-3"><span className="spinner" />Loading machine balances...</span>
           </div>
         ) : null}
 
@@ -424,6 +476,163 @@ function MachineBalancesPage() {
       </>
       ) : null}
 
+      {activeTab === "weight" ? (
+        <>
+          <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-6 shadow-lg sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">
+              Weight Difference
+            </p>
+            <h3 className="mt-2 text-xl font-semibold text-[color:var(--text-strong)]">
+              Stock outside the allowed weight range
+            </h3>
+            <p className="mt-2 max-w-3xl text-sm text-[color:var(--text-soft)]">
+              Machine records whose total weight differs from the expected weight (weight per dozen × dozens) by more
+              than the item's allowed weight difference.
+            </p>
+
+            <div className="mt-6 grid gap-4 xl:grid-cols-12">
+              <div className="xl:col-span-6">
+                <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">Search</label>
+                <input
+                  className="app-input"
+                  placeholder="Search item, brand, machine..."
+                  value={weightFilters.search}
+                  onChange={(event) => setWeightFilters((current) => ({ ...current, search: event.target.value }))}
+                />
+              </div>
+              <div className="xl:col-span-3">
+                <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">Machine</label>
+                <select
+                  className="app-input"
+                  value={weightFilters.machine}
+                  onChange={(event) => setWeightFilters((current) => ({ ...current, machine: event.target.value }))}
+                >
+                  <option value="">All Machines</option>
+                  {machines.map((machine) => (
+                    <option key={machine._id} value={machine._id}>
+                      {machine.code}
+                      {machine.name ? ` — ${machine.name}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="xl:col-span-3">
+                <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">Brand</label>
+                <select
+                  className="app-input"
+                  value={weightFilters.brand}
+                  onChange={(event) => setWeightFilters((current) => ({ ...current, brand: event.target.value, category: "" }))}
+                >
+                  <option value="">All Brands</option>
+                  {weightBrandOptions.map((brand) => (
+                    <option key={brand} value={brand}>{brand}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="xl:col-span-3">
+                <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">Category</label>
+                <select
+                  className="app-input"
+                  value={weightFilters.category}
+                  onChange={(event) => setWeightFilters((current) => ({ ...current, category: event.target.value }))}
+                >
+                  <option value="">All Categories</option>
+                  {weightCategoryOptions.map((category) => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="xl:col-span-3">
+                <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">Start Date</label>
+                <input
+                  type="date"
+                  className="app-input"
+                  value={weightFilters.startDate}
+                  onChange={(event) => setWeightFilters((current) => ({ ...current, startDate: event.target.value }))}
+                />
+              </div>
+              <div className="xl:col-span-3">
+                <label className="mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-soft)]">End Date</label>
+                <input
+                  type="date"
+                  className="app-input"
+                  value={weightFilters.endDate}
+                  onChange={(event) => setWeightFilters((current) => ({ ...current, endDate: event.target.value }))}
+                />
+              </div>
+              <div className="xl:col-span-3 flex items-end">
+                <button
+                  type="button"
+                  onClick={() => setWeightFilters({ search: "", brand: "", category: "", machine: "", startDate: "", endDate: "" })}
+                  className="filter-clear"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-4 shadow-lg sm:p-6">
+            {weightQuery.isLoading ? (
+              <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
+                <span className="inline-flex items-center gap-3"><span className="spinner" />Loading weight differences...</span>
+              </div>
+            ) : !filteredWeightRows.length ? (
+              <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
+                No weight differences found for the selected filters.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-white/10 text-sm">
+                  <thead className="bg-white/5 text-left text-[color:var(--text-soft)]">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">Date</th>
+                      <th className="px-4 py-3 font-semibold">Machine</th>
+                      <th className="px-4 py-3 font-semibold">Brand / Category</th>
+                      <th className="px-4 py-3 font-semibold">Item</th>
+                      <th className="px-4 py-3 font-semibold">Color & Size</th>
+                      <th className="px-4 py-3 font-semibold">Quantity (Dz)</th>
+                      <th className="px-4 py-3 font-semibold">Expected Weight</th>
+                      <th className="px-4 py-3 font-semibold">Recorded Weight</th>
+                      <th className="px-4 py-3 font-semibold">Allowed ±</th>
+                      <th className="px-4 py-3 font-semibold">Difference</th>
+                      <th className="px-4 py-3 font-semibold">Recorded By</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {filteredWeightRows.map((row, index) => (
+                      <tr key={`${row.date}-${index}`} className="bg-white/[0.02]">
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{formatDate(row.date)}</td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                          {row.machine ? `${row.machine.code}${row.machine.name ? ` — ${row.machine.name}` : ""}` : "--"}
+                        </td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">
+                          {row.brand?.name || "--"} / {row.category?.name || "--"}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-[color:var(--text-strong)]">{row.item?.name || "--"}</td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.quality?.name || "--"}</td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.quantity}</td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{formatGrams(row.expectedWeight)}</td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{formatGrams(row.recordedWeight)}</td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{formatGrams(row.allowedWeightDifference)}</td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--danger)]/15 px-3 py-1 text-xs font-semibold text-[color:var(--danger)]">
+                            <AlertTriangle className="h-3 w-3" />
+                            {row.weightDifference > 0 ? "+" : ""}
+                            {formatGrams(row.weightDifference)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-[color:var(--text-soft)]">{row.recordedBy || "--"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      ) : null}
+
       {activeTab === "shortage" ? (
         <>
           <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-6 shadow-lg sm:p-8">
@@ -494,7 +703,7 @@ function MachineBalancesPage() {
           <section className="rounded-[32px] border border-white/10 bg-[color:var(--panel)] p-4 shadow-lg sm:p-6">
             {shortageQuery.isLoading ? (
               <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center text-[color:var(--text-soft)]">
-                Loading production shortage...
+                <span className="inline-flex items-center gap-3"><span className="spinner" />Loading production shortage...</span>
               </div>
             ) : null}
 

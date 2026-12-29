@@ -48,6 +48,11 @@ const inventoryEntrySchema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    // Pieces short at packing time (recorded, not boxed).
+    shortagePieces: {
+      type: Number,
+      default: 0
+    },
     fromStage: {
       type: String,
       trim: true,
@@ -78,7 +83,13 @@ const inventoryEntrySchema = new mongoose.Schema(
     linkedOrder: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Order"
-    }
+    },
+    // Machine-stage weight check (all in kg). Null when no weight was entered.
+    recordedWeight: { type: Number, default: null },
+    expectedWeight: { type: Number, default: null },
+    weightDifference: { type: Number, default: null },
+    allowedWeightDifference: { type: Number, default: null },
+    weightFlagged: { type: Boolean, default: false }
   },
   { _id: false }
 );

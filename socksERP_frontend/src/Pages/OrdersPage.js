@@ -132,14 +132,14 @@ function OrdersPage() {
         </p>
 
         <div className="mt-6 grid gap-4 xl:grid-cols-12">
-          <div className="xl:col-span-5 flex items-center gap-3 rounded-[22px] border border-white/10 bg-white/[0.04] px-4">
+          <div className="xl:col-span-5 app-input flex items-center gap-3">
             <Search className="h-5 w-5 text-[color:var(--text-soft)]" />
             <input
               type="text"
               value={filters.search}
               onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
               placeholder="Search orders"
-              className="h-14 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
+              className="h-11 w-full bg-transparent text-[color:var(--text-strong)] placeholder:text-[color:var(--text-soft)] focus:outline-none"
             />
           </div>
 
@@ -192,7 +192,7 @@ function OrdersPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="w-full rounded-[22px] border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-[color:var(--text-soft)] transition hover:bg-white/10"
+              className="filter-clear"
             >
               Clear Filters
             </button>

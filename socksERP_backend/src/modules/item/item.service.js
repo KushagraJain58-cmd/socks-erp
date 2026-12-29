@@ -3,7 +3,7 @@ const Brand = require("../brand/brand.model");
 const Category = require("../category/category.model");
 const Item = require("./item.model");
 
-const NUMERIC_FIELDS = ["itemPrice", "silaiPrice", "mrp", "wsp"];
+const NUMERIC_FIELDS = ["itemPrice", "silaiPrice", "mrp", "wsp", "weightDifference"];
 const STRING_FIELDS = ["size", "colors", "cylinder", "yarn", "weight"];
 
 function buildDetailFields(payload) {

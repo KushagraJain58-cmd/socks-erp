@@ -89,8 +89,8 @@ body.darkMode {
     width: 100%;
     min-height: 3.5rem;
     border-radius: 1.375rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid color-mix(in srgb, var(--text-strong) 28%, transparent);
+    background: color-mix(in srgb, var(--text-strong) 4%, transparent);
     color: var(--text-strong);
     outline: none;
     padding: 0 1rem;
@@ -104,7 +104,12 @@ body.darkMode {
     color: var(--text-soft);
   }
 
-  .app-input:focus {
+  .app-input:hover:not(:focus) {
+    border-color: color-mix(in srgb, var(--text-strong) 45%, transparent);
+  }
+
+  .app-input:focus,
+  .app-input:focus-within {
     border-color: color-mix(in srgb, var(--accent) 70%, white 30%);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
     background: rgba(255, 255, 255, 0.08);
@@ -138,4 +143,175 @@ body.darkMode {
     transform: none;
     box-shadow: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Data tables: every <table class="min-w-full"> in the app gets a bordered grid,
+ * a tinted header, zebra rows and a hover highlight. Colours follow the theme.
+ * ------------------------------------------------------------------------- */
+table.min-w-full {
+  --table-line: color-mix(in srgb, var(--text-strong) 16%, transparent);
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--table-line);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+table.min-w-full th,
+table.min-w-full td {
+  border-right: 1px solid var(--table-line);
+  border-bottom: 1px solid var(--table-line);
+}
+
+table.min-w-full th:last-child,
+table.min-w-full td:last-child {
+  border-right: 0;
+}
+
+table.min-w-full tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+table.min-w-full thead th {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel-muted));
+  color: var(--text-strong);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+table.min-w-full tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--text-strong) 3%, transparent);
+}
+
+table.min-w-full tbody tr {
+  transition: background-color 120ms ease;
+}
+
+table.min-w-full tbody tr:hover td {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+/* Add-to-list form: white fields, red border while a required field is empty,
+ * green once it is filled. */
+.fill-state .app-input {
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #9ca3af;
+}
+
+.fill-state .app-input:required:invalid {
+  border-color: #9ca3af;
+}
+
+.fill-state .app-input:required:valid {
+  border-color: #16a34a;
+}
+
+.fill-state .app-input:disabled {
+  opacity: 0.75;
+}
+
+/* ---------------------------------------------------------------------------
+ * Filter toolbars: compact controls, quiet labels, ghost "clear" action.
+ * ------------------------------------------------------------------------- */
+.app-input {
+  min-height: 2.75rem !important;
+  border-radius: 0.75rem !important;
+  font-size: 0.925rem;
+}
+
+select.app-input {
+  cursor: pointer;
+}
+
+label.block.uppercase {
+  margin-bottom: 0.4rem !important;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.filter-clear {
+  display: inline-flex;
+  min-height: 2.75rem;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.75rem;
+  border: 1.5px dashed color-mix(in srgb, var(--text-strong) 28%, transparent);
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 150ms ease;
+}
+
+.filter-clear:hover {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.filter-chip button {
+  display: inline-flex;
+  border-radius: 9999px;
+  padding: 0.15rem;
+}
+
+.filter-chip button:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion: page / modal entrances, row fade-in, press feedback, spinners.
+ * ------------------------------------------------------------------------- */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.page-enter { animation: riseIn 280ms ease both; }
+.overlay-enter { animation: fadeIn 180ms ease both; }
+.modal-pop { animation: popIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+table.min-w-full tbody tr { animation: fadeIn 260ms ease both; }
+
+.app-button-primary { transition: transform 120ms ease, box-shadow 160ms ease, opacity 160ms ease; }
+.app-button-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.app-button-primary:active:not(:disabled) { transform: scale(0.97); }
+.app-button-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+
+.spinner {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  animation: spin 700ms linear infinite;
+}
+.spinner-sm { width: 1rem; height: 1rem; border-width: 2px; border-color: rgba(255,255,255,0.35); border-top-color: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .overlay-enter, .modal-pop, table.min-w-full tbody tr { animation: none; }
+  .spinner { animation-duration: 1.6s; }
 }

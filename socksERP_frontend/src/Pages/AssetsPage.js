@@ -58,6 +58,7 @@ const itemFormDefaults = {
   cylinder: "",
   yarn: "",
   weight: "",
+  weightDifference: "",
   mrp: "",
   wsp: ""
 };
@@ -487,6 +488,7 @@ function AssetsPage() {
         cylinder: record.cylinder || "",
         yarn: record.yarn || "",
         weight: record.weight || "",
+        weightDifference: record.weightDifference ?? "",
         mrp: record.mrp ?? "",
         wsp: record.wsp ?? ""
       });
@@ -804,7 +806,8 @@ function AssetsPage() {
                       <DetailField label="Colors" value={entry.colors} />
                       <DetailField label="Cylinder" value={entry.cylinder} />
                       <DetailField label="Yarn" value={entry.yarn} />
-                      <DetailField label="Weight" value={entry.weight} />
+                      <DetailField label="Weight (per dozen)" value={entry.weight} />
+                      <DetailField label="Weight Difference" value={entry.weightDifference != null ? `± ${entry.weightDifference} kg` : null} />
                       <DetailField label="MRP" value={formatMoney(entry.mrp)} />
                       <DetailField label="WSP" value={formatMoney(entry.wsp)} />
                     </div>
@@ -1258,7 +1261,8 @@ function AssetsPage() {
                 <input className="app-input" placeholder="Colors" value={itemForm.colors} onChange={(event) => setItemForm((current) => ({ ...current, colors: event.target.value }))} />
                 <input className="app-input" placeholder="Cylinder" value={itemForm.cylinder} onChange={(event) => setItemForm((current) => ({ ...current, cylinder: event.target.value }))} />
                 <input className="app-input" placeholder="Yarn" value={itemForm.yarn} onChange={(event) => setItemForm((current) => ({ ...current, yarn: event.target.value }))} />
-                <input className="app-input" placeholder="Weight" value={itemForm.weight} onChange={(event) => setItemForm((current) => ({ ...current, weight: event.target.value }))} />
+                <input className="app-input" placeholder="Weight of 1 dozen (kg, e.g. 0.5)" value={itemForm.weight} onChange={(event) => setItemForm((current) => ({ ...current, weight: event.target.value }))} />
+                <input type="number" min="0" step="any" className="app-input" placeholder="Weight difference allowed (kg, e.g. 0.1)" value={itemForm.weightDifference} onChange={(event) => setItemForm((current) => ({ ...current, weightDifference: event.target.value }))} />
               </div>
             </div>
 
